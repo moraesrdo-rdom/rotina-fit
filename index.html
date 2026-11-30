@@ -1,3 +1,6 @@
+Aqui está o código completo e corrigido do `index.html` pronto para você copiar e colar inteiro no arquivo do GitHub, substituindo o anterior:
+
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -16,6 +19,7 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a15;--card:#1b261f;--ink:#e8f0ea;--mute:#93a498;--line:#2b3a30;--g:#5fc283;--gl:#22362a;--r:#ef6a62;--w:#6bb4e6}}
 :root[data-theme="dark"]{--bg:#121a15;--card:#1b261f;--ink:#e8f0ea;--mute:#93a498;--line:#2b3a30;--g:#5fc283;--gl:#22362a;--r:#ef6a62;--w:#6bb4e6}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Figtree,system-ui,sans-serif;line-height:1.4}
 main{max-width:560px;margin:0 auto;padding:16px 16px 48px}
@@ -175,22 +179,14 @@ h3{font-size:14px;color:var(--mute);margin:18px 2px 6px;font-weight:600}
 <h1>Corpo</h1>
 <p class="sub">Acompanhe sua evolução e registre suas medidas.</p>
 
-<!-- Barra rápida de sincronização (aparece após conectar Google Health) -->
-<div class="sync-bar" id="ghquick" hidden>
+<div class="sync-bar" id="ghquick">
   <div>
-    <strong style="font-size:14px;display:block">Google Health conectado</strong>
-    <span class="sub" id="ghlast" style="font-size:12px;margin:0">Pronto para sincronizar</span>
+    <strong style="font-size:14px;display:block">Google Health</strong>
+    <span class="sub" id="ghlast" style="font-size:12px;margin:0">Verificando status...</span>
   </div>
-  <button id="ghsync2">🔄 Sincronizar</button>
+  <button id="ghsync2">⚙️ Configurar</button>
 </div>
 <p class="sub" id="ghm2" style="margin:-6px 0 10px;font-size:13px"></p>
-
-<!-- Card inicial de conexão (some daqui e vai para Configurações após salvar o ID) -->
-<section class="meal" id="ghc-setup"><h2>Conectar ao Google Health</h2>
-<p class="sub" style="margin:4px 0 8px">Busca passos, sono, peso, gordura e treinos dos últimos 14 dias direto da sua conta Google. Cole o ID do cliente do Google Cloud (termina em .apps.googleusercontent.com).</p>
-<div class="ar"><input id="ghid-setup" placeholder="ID do cliente" autocomplete="off"></div>
-<button class="all" id="ghsync-setup">Conectar e sincronizar</button>
-<p class="sub" id="ghm-setup" style="margin:8px 0 0"></p></section>
 
 <section class="meal"><h2>Rotina da semana</h2>
 <div id="wk" style="margin-top:6px"></div>
@@ -236,9 +232,9 @@ h3{font-size:14px;color:var(--mute);margin:18px 2px 6px;font-weight:600}
 <p class="sub">Integrações, metas pessoais, importações e backup dos dados.</p>
 
 <section class="meal" id="ghc"><h2>Integração Google Health</h2>
-<p class="sub" style="margin:4px 0 8px">ID do cliente do Google Cloud (termina em .apps.googleusercontent.com) para buscar passos, sono, peso, gordura e treinos.</p>
+<p class="sub" style="margin:4px 0 8px">Cole o ID do cliente do Google Cloud (termina em .apps.googleusercontent.com). Ele fica salvo neste aparelho.</p>
 <div class="ar"><input id="ghid" placeholder="ID do cliente" autocomplete="off"></div>
-<button class="all" id="ghsync">Conectar e sincronizar</button>
+<button class="all" id="ghsync">Salvar e sincronizar</button>
 <p class="sub" id="ghm" style="margin:8px 0 0"></p></section>
 
 <section class="meal"><h2>Perfil, IMC e dias de pesagem</h2>
@@ -620,7 +616,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)r
   MEALS.splice(0,MEALS.length,...JSON.parse(JSON.stringify(MEALS0)));try{localStorage.removeItem("plano:plano")}catch(x){}render();rP()}});
 
 // Acordeões nas seções de v3 e v5
-(function(){const open=["Rotina da semana","Novo registro","Treinos","Do início até hoje","Conectar ao Google Health","Integração Google Health","Perfil, IMC e dias de pesagem"];
+(function(){const open=["Rotina da semana","Novo registro","Treinos","Do início até hoje","Integração Google Health","Perfil, IMC e dias de pesagem"];
  document.querySelectorAll("#v3>section.meal, #v5>section.meal").forEach(sec=>{const h=sec.querySelector("h2");if(!h)return;
   const b=document.createElement("div");while(h.nextSibling)b.appendChild(h.nextSibling);sec.appendChild(b);
   const t=h.textContent.trim(),set=()=>{h.textContent=t+(b.hidden?"  ▸":"  ▾")};b.hidden=!open.includes(t);set();
@@ -688,23 +684,24 @@ document.addEventListener("click",e=>{
 setInterval(()=>{const el=document.getElementById("tmr");if(el&&AT){const s=Math.floor((Date.now()-AT.s)/1000);el.textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}},1000);
 rH();
 
-// ===== Google Health (somente no PWA) =====
+// ===== Google Health =====
 const GH_SCOPES=["activity_and_fitness","health_metrics_and_measurements","sleep","nutrition"].map(s=>"https://www.googleapis.com/auth/googlehealth."+s+".readonly").join(" ");
 let GH={id:"",last:"",tok:null,exp:0,gis:null};
 try{GH.id=localStorage.getItem("plano:ghid")||"";GH.last=localStorage.getItem("plano:ghlast")||""}catch(e){}
 
 function updateGhUi(){
  const hasId=!!(GH.id&&GH.id.length>10);
- const setupSec=document.getElementById("ghc-setup");
- const quickBar=document.getElementById("ghquick");
  const lastTxt=document.getElementById("ghlast");
+ const titleTxt=document.querySelector("#ghquick strong");
+ const btn=document.getElementById("ghsync2");
  const iMain=document.getElementById("ghid");
- const iSetup=document.getElementById("ghid-setup");
  if(iMain&&iMain.value!==GH.id)iMain.value=GH.id;
- if(iSetup&&iSetup.value!==GH.id)iSetup.value=GH.id;
- if(setupSec)setupSec.hidden=hasId;
- if(quickBar)quickBar.hidden=!hasId;
- if(lastTxt)lastTxt.textContent=GH.last?"Última sincronização: "+GH.last:"Toque para atualizar os últimos 14 dias";
+ if(titleTxt)titleTxt.textContent=hasId?"Google Health conectado":"Google Health não configurado";
+ if(lastTxt)lastTxt.textContent=hasId?(GH.last?"Última sincronização: "+GH.last:"Toque para atualizar os últimos 14 dias"):"Configure seu ID do cliente em Ajustes (⚙️)";
+ if(btn){
+  btn.textContent=hasId?"🔄 Sincronizar":"⚙️ Configurar";
+  btn.onclick=()=>hasId?ghSync(document.getElementById("ghm2")):goView("5");
+ }
 }
 
 function ghLoadGis(){if(GH.gis)return GH.gis;GH.gis=new Promise((ok,no)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return ok();const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.async=true;s.onload=()=>ok();s.onerror=()=>{GH.gis=null;no({code:"gis",message:"não consegui carregar o login do Google"})};document.head.appendChild(s)});return GH.gis}
@@ -722,8 +719,8 @@ const ghExName=t=>({RUNNING:"Corrida",WALKING:"Caminhada",CYCLING:"Ciclismo",WEI
 
 async function ghSync(msgEl){
  const m=msgEl||document.getElementById("ghm");
- const i1=document.getElementById("ghid"),i2=document.getElementById("ghid-setup");
- const val=(i1&&i1.value.trim())||(i2&&i2.value.trim())||GH.id;
+ const i1=document.getElementById("ghid");
+ const val=(i1&&i1.value.trim())||GH.id;
  if(val){GH.id=val;try{localStorage.setItem("plano:ghid",GH.id)}catch(e){}}
  if(!GH.id){m.textContent="Cole o ID do cliente primeiro.";return}
  m.textContent="Conectando ao Google...";
@@ -757,16 +754,14 @@ async function ghSync(msgEl){
 document.addEventListener("click",e=>{
  const t=e.target.closest("button");if(!t)return;
  if(t.id==="ghsync")ghSync(document.getElementById("ghm"));
- if(t.id==="ghsync-setup")ghSync(document.getElementById("ghm-setup"));
- if(t.id==="ghsync2")ghSync(document.getElementById("ghm2"));
 });
 (function(){
- ["ghid","ghid-setup"].forEach(id=>{
-  const i=document.getElementById(id);if(!i)return;
+ const i=document.getElementById("ghid");
+ if(i){
   i.value=GH.id;
   const sv=()=>{GH.id=i.value.trim();try{localStorage.setItem("plano:ghid",GH.id)}catch(e){}updateGhUi()};
   i.oninput=sv;i.onchange=sv;
- });
+ }
  updateGhUi();
  ghLoadGis().catch(()=>{});
 })();
@@ -775,3 +770,5 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 </script>
 </body>
 </html>
+
+```
