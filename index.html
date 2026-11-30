@@ -42,8 +42,9 @@ h1{font-size:21px;font-weight:800;margin:4px 0 2px;letter-spacing:-.02em}
 /* Top Header & Bottom Nav */
 header.top{display:flex;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;padding:12px 16px 4px}
 .brand{display:flex;align-items:center;gap:10px}
-.cfg-btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;transition:.15s}
+.cfg-btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;transition:.15s;position:relative}
 .cfg-btn.on{background:var(--gl);border-color:var(--g);color:var(--g)}
+.cfg-dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--g)}
 nav.bn{position:fixed;left:0;right:0;bottom:0;margin:0;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);z-index:30;display:flex;gap:6px;justify-content:center}
 nav.bn .tab{flex:1;max-width:128px;border:0;background:none;color:var(--mute);border-radius:14px;padding:9px 4px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:.15s}
 nav.bn .tab.on{background:var(--gl);color:var(--g)}
@@ -126,9 +127,15 @@ button.all{margin-top:10px;border:0;background:var(--g);color:#fff;border-radius
 .prox{margin:12px 2px 0;font-weight:700;color:var(--g);font-size:13px}
 .foot{margin-top:18px;font-size:12px;color:var(--mute)}
 
-/* Sync Bar & Feed */
+/* Sync Bar & Status Pills */
 .sync-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:13px 14px;margin-bottom:12px}
+.sync-bar.ok{border-color:var(--g)}
 .sync-bar button{border:0;background:var(--g);color:#fff;border-radius:10px;padding:8px 13px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;margin-bottom:6px}
+.pill.ok{background:var(--gl);color:var(--g)}
+.pill.warn{background:var(--wl);color:var(--w)}
+.pill.off{background:var(--tg);color:var(--mute)}
+
 .sec-lbl{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:16px 2px 8px;display:flex;justify-content:space-between;align-items:center}
 .dsep{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800;color:var(--mute);margin:18px 0 8px}
 .dsep:before,.dsep:after{content:"";flex:1;height:1px;background:var(--line)}
@@ -299,13 +306,14 @@ h3{font-size:13px;color:var(--mute);margin:18px 2px 6px;font-weight:700;text-tra
   <p class="sub">Integrações, metas pessoais, importações e backup dos dados.</p>
 
   <section class="meal" id="ghc"><h2>Google Health</h2>
-    <p class="sub" id="ghstatus" style="margin:4px 0 10px">Permita o acesso ao Google Health para importar passos, sono, peso e treinos automaticamente.</p>
+    <div style="margin-top:8px"><span id="ghpill" class="pill off">Não configurado</span></div>
+    <p class="sub" id="ghstatus" style="margin:2px 0 10px">Permita o acesso ao Google Health para importar passos, sono, peso e treinos automaticamente.</p>
     <button class="all" id="ghsync">Conectar com Google Health</button>
     <button class="all" id="ghdisc" hidden style="background:var(--tg);color:var(--ink)">Desconectar conta</button>
     <p class="sub" id="ghm" style="margin:8px 0 0"></p>
-    <details style="margin-top:12px;font-size:12px;color:var(--mute)">
-      <summary style="cursor:pointer;font-weight:600">Configuração avançada (Client ID)</summary>
-      <div class="ar"><input id="ghid" placeholder="ID do cliente (.apps.googleusercontent.com)" autocomplete="off"></div>
+    <details id="ghdet" style="margin-top:12px;font-size:12px;color:var(--mute)">
+      <summary style="cursor:pointer;font-weight:700">Configuração do Client ID</summary>
+      <div class="ar"><input id="ghid" placeholder="Cole o ID (.apps.googleusercontent.com)" autocomplete="off"></div>
     </details>
   </section>
 
@@ -341,7 +349,7 @@ h3{font-size:13px;color:var(--mute);margin:18px 2px 6px;font-weight:700;text-tra
     <textarea id="bkt" rows="4" hidden style="width:100%;margin-top:8px;font:inherit;font-size:12px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)"></textarea>
   </section>
 
-  <p class="foot" style="text-align:center;margin-top:24px">Rotina Fit · Versão <b id="appver">1.3.0</b></p>
+  <p class="foot" style="text-align:center;margin-top:24px">Rotina Fit · Versão <b id="appver">1.3.1</b></p>
 </main>
 
 <script>
@@ -697,7 +705,6 @@ function rH(){
  const td=ymd(new Date()),e=C.log.find(x=>x.d===td)||{};
  let plan=0,eat=0,pp=0,ep=0;
  let nextMeal=null;
- const nowM=new Date().getHours()*60+new Date().getMinutes();
 
  [...MEALS].sort((x,y)=>mins(hr(x))-mins(hr(y))).forEach(m=>{
   const oi=S.opt[m.id]||0,its=(m.opts[oi]||m.opts[0]).it;
@@ -722,7 +729,6 @@ function rH(){
  const stPct=Math.min(100,Math.round(st/10000*100));
  const slPct=e.s!=null?Math.min(100,Math.round(e.s/8*100)):0;
 
- // Dual Ring (Calorias externo r=48, Proteína interno r=36)
  const cPct=plan?Math.min(1,eat/plan):0;
  const pPct=pp?Math.min(1,ep/pp):0;
  const cCirc=301.6,pCirc=226.2;
@@ -753,7 +759,6 @@ function rH(){
    </div>
  </div>`;
 
- // Sparklines (últimos 7 dias com dados)
  const stSpark=Ls.filter(x=>x.st!=null).slice(-7).map(x=>x.st);
  const slSpark=Ls.filter(x=>x.s!=null).slice(-7).map(x=>x.s);
  const pSpark=Ls.filter(x=>x.p!=null).slice(-7).map(x=>x.p);
@@ -798,7 +803,6 @@ function rH(){
  const hb=document.getElementById("hb");
  if(AT){hb.hidden=false;hb.innerHTML='<span>🏃 <b>'+esc(AT.t)+'</b> · <span id="tmr">00:00</span></span><button id="bstop">Parar</button>'}else hb.hidden=true;
 
- // Próxima refeição interativa direto na Home
  if(nextMeal){
   const {m,oi,its,mTot,mGot}=nextMeal;
   let mh=`<div class="sec-lbl"><span>Refeição da vez · ${hr(m)}</span><span style="color:var(--g);cursor:pointer" data-go="1">Ver plano →</span></div>
@@ -813,7 +817,6 @@ function rH(){
   hmealEl.innerHTML=`<section class="meal" style="text-align:center;border-color:var(--g)"><b>🎉 Todas as refeições de hoje concluídas!</b><p class="sub" style="margin:4px 0 0">${nfmt(eat)} kcal · ${ep}g de proteína</p></section>`;
  }else{hmealEl.innerHTML=""}
 
- // Feed de atividades recentes
  const by={};C.log.forEach(x=>{(by[x.d]=by[x.d]||[]).push(x)});
  const ds=Object.keys(by).sort().reverse().slice(0,7),yd=ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()-1));let n=0,h="";
  ds.forEach(d=>{if(n>=25)return;const x=by[d][0];const cards=[];
@@ -847,7 +850,7 @@ document.addEventListener("click",e=>{
 setInterval(()=>{const el=document.getElementById("tmr");if(el&&AT){const s=Math.floor((Date.now()-AT.s)/1000);el.textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}},1000);
 rH();
 
-// ===== Google Health (Fluxo Permissão de App) =====
+// ===== Google Health (Fluxo Permissão de App + Sono Corrigido) =====
 const DEFAULT_GH_ID = "";
 
 const GH_SCOPES=["activity_and_fitness","health_metrics_and_measurements","sleep","nutrition"].map(s=>"https://www.googleapis.com/auth/googlehealth."+s+".readonly").join(" ");
@@ -860,28 +863,41 @@ try{
 }catch(e){}
 
 function updateGhUi(){
- const hasId=!!(GH.id&&GH.id.includes(".apps.googleusercontent.com"));
+ const cleanId=(GH.id||"").trim();
+ const hasId=cleanId.length>15&&cleanId.includes(".apps.googleusercontent.com");
  const connected=hasId&&GH.linked;
  const lastTxt=document.getElementById("ghlast");
  const titleTxt=document.querySelector("#ghquick strong");
+ const quickBox=document.getElementById("ghquick");
  const btnCard=document.getElementById("ghsync2");
  const btnMain=document.getElementById("ghsync");
  const btnDisc=document.getElementById("ghdisc");
  const stMain=document.getElementById("ghstatus");
+ const pill=document.getElementById("ghpill");
+ const det=document.getElementById("ghdet");
  const iMain=document.getElementById("ghid");
 
- if(iMain&&iMain.value!==GH.id)iMain.value=GH.id;
- if(titleTxt)titleTxt.textContent=connected?"Google Health conectado ✓":"Google Health";
- if(lastTxt)lastTxt.textContent=connected?(GH.last?"Última sincronização: "+GH.last:"Toque para atualizar seus dados"):(hasId?"Toque para autorizar o acesso aos seus dados":"Configure o Client ID em Ajustes (⚙️)");
+ if(iMain&&iMain.value!==cleanId)iMain.value=cleanId;
+ if(quickBox)quickBox.classList.toggle("ok",connected);
+ if(titleTxt)titleTxt.textContent=connected?"Google Health conectado ✓":(hasId?"Google Health (Pronto para conectar)":"Google Health");
+ if(lastTxt)lastTxt.textContent=connected
+  ?(GH.last?"Última sincronização: "+GH.last:"Toque em Sincronizar para atualizar")
+  :(hasId?"ID salvo! Toque em Conectar para autorizar":"Configure o Client ID em Ajustes (⚙️)");
  if(btnCard){
   btnCard.textContent=connected?"🔄 Sincronizar":(hasId?"Conectar":"⚙️ Configurar");
   btnCard.onclick=()=>hasId?ghSync(document.getElementById("ghm2")):goView("5");
  }
+ if(pill){
+  if(connected){pill.className="pill ok";pill.textContent="✓ Conectado à conta Google"}
+  else if(hasId){pill.className="pill warn";pill.textContent="● ID configurado · Aguardando autorização"}
+  else{pill.className="pill off";pill.textContent="Não configurado"}
+ }
+ if(det&&!hasId)det.open=true;
  if(btnMain)btnMain.textContent=connected?"🔄 Sincronizar agora":"Conectar com Google Health";
  if(btnDisc)btnDisc.hidden=!connected;
  if(stMain)stMain.textContent=connected
   ?"Permissão ativa. Seus dados de passos, sono, peso e treinos são sincronizados direto da sua conta Google."
-  :"Permita o acesso ao Google Health para importar passos, sono, peso e treinos automaticamente.";
+  :(hasId?"ID do cliente salvo neste aparelho! Toque no botão abaixo para abrir a tela de permissão do Google.":"Cole o ID do cliente abaixo e depois toque em Conectar com Google Health.");
 }
 
 function ghLoadGis(){if(GH.gis)return GH.gis;GH.gis=new Promise((ok,no)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return ok();const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.async=true;s.onload=()=>ok();s.onerror=()=>{GH.gis=null;no({code:"gis",message:"não consegui carregar o login do Google"})};document.head.appendChild(s)});return GH.gis}
@@ -890,7 +906,7 @@ function ghToken(forceConsent){
  if(!forceConsent&&GH.tok&&Date.now()<GH.exp-60000)return Promise.resolve(GH.tok);
  return new Promise((ok,no)=>{
   const tc=google.accounts.oauth2.initTokenClient({
-   client_id:GH.id,
+   client_id:GH.id.trim(),
    scope:GH_SCOPES,
    prompt:forceConsent?"consent":"",
    callback:r=>{
@@ -914,12 +930,24 @@ async function ghApi(path,o){
  const res=await fetch("https://health.googleapis.com/v4/users/me/"+path,init);let j=null;try{j=await res.json()}catch(e){}
  if(!res.ok){const er=(j&&j.error)||{},rs=(er.details||[]).map(d=>d.reason).filter(Boolean)[0];throw{code:res.status,message:rs==="ACCOUNT_NOT_LINKED"?"conta não vinculada ao Google Health":String(er.message||"HTTP "+res.status).slice(0,120)}}
  return j||{}}
-const ghOff=(t,off)=>new Date(new Date(t).getTime()+(parseInt(off)||0)*1000).toISOString();
+
+const ghOff=(t,off)=>{
+ let sec=0;
+ if(typeof off==="number")sec=off;
+ else if(typeof off==="string")sec=parseInt(off,10)||0;
+ else if(off&&typeof off==="object"&&off.seconds!=null)sec=parseInt(off.seconds,10)||0;
+ return new Date(new Date(t).getTime()+sec*1000).toISOString();
+};
 const ghExName=t=>({RUNNING:"Corrida",WALKING:"Caminhada",CYCLING:"Ciclismo",WEIGHTLIFTING:"Musculação",STRENGTH_TRAINING:"Musculação",SWIMMING:"Natação",TREADMILL:"Esteira",HIKING:"Trilha",WORKOUT:"Treino"})[t]||(t?String(t).toLowerCase().replace(/_/g," ").replace(/^./,c=>c.toUpperCase()).slice(0,30):"Treino");
 
 async function ghSync(msgEl){
  const m=msgEl||document.getElementById("ghm");
- if(!GH.id||!GH.id.includes(".apps.googleusercontent.com")){m.textContent="Configure o Client ID em Ajustes > Configuração avançada.";return}
+ const iMain=document.getElementById("ghid");
+ if(iMain&&iMain.value.trim()){GH.id=iMain.value.trim();try{localStorage.setItem("plano:ghid",GH.id)}catch(e){}}
+ if(!GH.id||!GH.id.includes(".apps.googleusercontent.com")){
+  const det=document.getElementById("ghdet");if(det)det.open=true;
+  m.textContent="Cole o ID do cliente (.apps.googleusercontent.com) primeiro.";return;
+ }
  const firstTime=!GH.linked;
  m.textContent=firstTime?"Abrindo permissões do Google...":"Conectando ao Google...";
  try{await ghLoadGis();await ghToken(firstTime)}catch(e){m.textContent="Não foi possível conectar: "+(e.message||e.code);updateGhUi();return}
@@ -930,25 +958,62 @@ async function ghSync(msgEl){
  const got={passos:0,sono:0,peso:0,gordura:0,treinos:0},errs=[];
  const ent=d=>{let e=C.log.find(x=>x.d===d);if(!e){e={d};C.log.push(e)}return e};
  const part=async(nm,fn)=>{try{await fn()}catch(e){errs.push(nm+": "+((e instanceof TypeError)?"sem acesso à API (rede ou CORS)":(e.message||e.code||"erro")))}};
+
+ // 1. Passos
  await part("passos",async()=>{const r=await ghApi("dataTypes/steps/dataPoints:dailyRollUp",{method:"POST",body:{range:{start:{date:dd(from),time:z},end:{date:dd(tom),time:z}},windowSizeDays:1}});
-  (r.rollupDataPoints||[]).forEach(p=>{const c=p.civilStartTime&&p.civilStartTime.date;if(!c)return;const n=Number(p.steps&&p.steps.countSum);if(isFinite(n)){ent(c.year+"-"+String(c.month).padStart(2,"0")+"-"+String(c.day).padStart(2,"0")).st=n;got.passos++}})});
- await part("sono",async()=>{const q=encodeURIComponent('sleep.interval.civil_end_time >= "'+fd+'"');const r=await ghApi("dataTypes/sleep/dataPoints:reconcile?filter="+q),tot={};
-  (r.dataPoints||[]).forEach(dp=>{const s=dp.sleep;if(!s||!s.interval)return;if(s.metadata&&s.metadata.main===false)return;const mn=Number(s.summary&&s.summary.minutesAsleep);if(!isFinite(mn))return;const d=ghOff(s.interval.endTime,s.interval.endUtcOffset).slice(0,10);tot[d]=(tot[d]||0)+mn});
-  for(const d in tot){ent(d).s=Math.round(tot[d]/60*100)/100;got.sono++}});
+  (r.rollupDataPoints||[]).forEach(p=>{const c=p.civilStartTime&&p.civilStartTime.date;if(!c)return;const n=Number(p.steps&&p.steps.countSum);if(isFinite(n)&&n>0){ent(c.year+"-"+String(c.month).padStart(2,"0")+"-"+String(c.day).padStart(2,"0")).st=n;got.passos++}})});
+
+ // 2. Sono (filtro com horário + cálculo fallback pela duração do intervalo)
+ await part("sono",async()=>{
+  const q=encodeURIComponent('sleep.interval.civil_end_time >= "'+fd+'T00:00:00"');
+  let r;
+  try{r=await ghApi("dataTypes/sleep/dataPoints:reconcile?filter="+q)}
+  catch(e){r=await ghApi("dataTypes/sleep/dataPoints?filter="+q)}
+  const tot={};
+  (r.dataPoints||[]).forEach(dp=>{
+   const s=dp.sleep;if(!s||!s.interval)return;
+   let mn=Number(s.summary&&s.summary.minutesAsleep);
+   if(!(mn>0)&&Array.isArray(s.stages)){
+    mn=s.stages.reduce((acc,st)=>{
+     if(st.stage==="AWAKE"||st.stage==="SLEEP_AWAKE")return acc;
+     if(!st.interval)return acc;
+     const diff=(new Date(st.interval.endTime)-new Date(st.interval.startTime))/60000;
+     return acc+(diff>0?diff:0);
+    },0);
+   }
+   if(!(mn>0)){
+    const diff=(new Date(s.interval.endTime)-new Date(s.interval.startTime))/60000;
+    if(diff>30&&diff<1080)mn=diff;
+   }
+   if(!(mn>0))return;
+   const d=ghOff(s.interval.endTime,s.interval.endUtcOffset).slice(0,10);
+   tot[d]=(tot[d]||0)+mn;
+  });
+  for(const d in tot){ent(d).s=Math.round(tot[d]/60*100)/100;got.sono++}
+ });
+
+ // 3. Peso e Gordura
  const sample=async(nm,type,field,pick)=>part(nm,async()=>{const q=encodeURIComponent(field+'.sample_time.physical_time >= "'+fd+'T00:00:00Z"');const r=await ghApi("dataTypes/"+type+"/dataPoints?filter="+q),by={};
   (r.dataPoints||[]).forEach(dp=>{const w=dp[field.replace(/_(\w)/g,(a,c)=>c.toUpperCase())];if(!w||!w.sampleTime)return;const v=pick(w);if(!isFinite(v))return;const t=w.sampleTime.physicalTime,d=ghOff(t,w.sampleTime.utcOffset).slice(0,10);if(!by[d]||t>by[d].t)by[d]={t,v}});
   for(const d in by){const e=ent(d);if(type==="weight"){e.p=Math.round(by[d].v*100)/100;got.peso++}else{e.g=Math.round(by[d].v*10)/10;got.gordura++}}});
  await sample("peso","weight","weight",w=>Number(w.weightGrams)/1000);
  await sample("gordura","body-fat","body_fat",w=>Number(w.percentage));
+
+ // 4. Treinos
  await part("treinos",async()=>{const q=encodeURIComponent('exercise.interval.civil_start_time >= "'+fd+'T00:00:00"');const r=await ghApi("dataTypes/exercise/dataPoints:reconcile?filter="+q);
   (r.dataPoints||[]).forEach(dp=>{const x=dp.exercise;if(!x||!x.interval)return;const it=x.interval,mn=Math.round((new Date(it.endTime)-new Date(it.startTime))/60000);if(!(mn>0))return;const loc=ghOff(it.startTime,it.startUtcOffset);if(addW(loc.slice(0,10),{t:ghExName(x.exerciseType),min:mn,kc:null,km:null,h:loc.slice(11,16)}))got.treinos++})});
+
  const dtNow=new Date();
  GH.last=dtNow.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+" às "+dtNow.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
  try{localStorage.setItem("plano:ghlast",GH.last)}catch(e){}
  saveC();rC();try{rH()}catch(e){}
  updateGhUi();
  const ok=Object.entries(got).filter(e=>e[1]>0).map(e=>e[1]+" "+e[0]).join(", ");
- m.textContent=(ok?"Sincronizado: "+ok+". ":"Conectado! Nenhum dado novo nos últimos 14 dias. ")+(errs.length?"Avisos: "+errs.join(" · "):"");
+ const statusRes=(ok?"Sincronizado: "+ok+". ":"Conectado! Nenhum dado novo nos últimos 14 dias. ")+(errs.length?"Avisos: "+errs.join(" · "):"");
+ m.textContent=statusRes;
+ const m1=document.getElementById("ghm"),m2=document.getElementById("ghm2");
+ if(m1)m1.textContent=statusRes;
+ if(m2)m2.textContent=statusRes;
 }
 
 function ghDisconnect(){
@@ -970,8 +1035,17 @@ document.addEventListener("click",e=>{
  const i=document.getElementById("ghid");
  if(i){
   i.value=GH.id;
-  const sv=()=>{GH.id=i.value.trim()||DEFAULT_GH_ID;try{localStorage.setItem("plano:ghid",GH.id)}catch(e){}updateGhUi()};
-  i.oninput=sv;i.onchange=sv;
+  const sv=()=>{
+   const v=i.value.trim();
+   GH.id=v||DEFAULT_GH_ID;
+   try{localStorage.setItem("plano:ghid",GH.id)}catch(e){}
+   updateGhUi();
+   const m=document.getElementById("ghm");
+   if(m&&GH.id.includes(".apps.googleusercontent.com")&&!GH.linked){
+    m.textContent="ID salvo! Agora toque em 'Conectar com Google Health' para autorizar.";
+   }
+  };
+  i.oninput=sv;i.onchange=sv;i.onpaste=()=>setTimeout(sv,20);
  }
  updateGhUi();
  ghLoadGis().catch(()=>{});
