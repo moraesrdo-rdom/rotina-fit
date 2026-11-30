@@ -13,7 +13,7 @@
 <style>
 :root{
   --bg:#f2f5f3;--card:#ffffff;--ink:#15221b;--mute:#607066;--line:#dfe6e1;
-  --g:#247a4d;--g-dark:#155233;--gl:#e0f1e7;--r:#d6453d;--w:#2574a9;--wl:#e2eff8;--pur:#6d44b8;--purl:#ece5f8;
+  --g:#247a4d;--g-dark:#155233;--gl:#e0f1e7;--r:#d6453d;--rl:#fbe9e8;--w:#2574a9;--wl:#e2eff8;--pur:#6d44b8;--purl:#ece5f8;
   --tg:#e6ece8;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
@@ -22,13 +22,13 @@
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --bg:#101513;--card:#18201c;--ink:#e7efe9;--mute:#8fa096;--line:#27332d;
-    --g:#47c985;--g-dark:#174c31;--gl:#193527;--r:#ef6a62;--w:#5caee3;--wl:#182e3d;--pur:#a78bfa;--purl:#271e3d;
+    --g:#47c985;--g-dark:#174c31;--gl:#193527;--r:#ef6a62;--rl:#381c1a;--w:#5caee3;--wl:#182e3d;--pur:#a78bfa;--purl:#271e3d;
     --tg:#232e28;
   }
 }
 :root[data-theme="dark"]{
   --bg:#101513;--card:#18201c;--ink:#e7efe9;--mute:#8fa096;--line:#27332d;
-  --g:#47c985;--g-dark:#174c31;--gl:#193527;--r:#ef6a62;--w:#5caee3;--wl:#182e3d;--pur:#a78bfa;--purl:#271e3d;
+  --g:#47c985;--g-dark:#174c31;--gl:#193527;--r:#ef6a62;--rl:#381c1a;--w:#5caee3;--wl:#182e3d;--pur:#a78bfa;--purl:#271e3d;
   --tg:#232e28;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -44,7 +44,7 @@ header.top{display:flex;align-items:center;justify-content:space-between;max-wid
 .brand{display:flex;align-items:center;gap:10px}
 .cfg-btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;transition:.15s;position:relative}
 .cfg-btn.on{background:var(--gl);border-color:var(--g);color:var(--g)}
-.cfg-dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--g)}
+.cfg-dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--r)}
 nav.bn{position:fixed;left:0;right:0;bottom:0;margin:0;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);z-index:30;display:flex;gap:6px;justify-content:center}
 nav.bn .tab{flex:1;max-width:128px;border:0;background:none;color:var(--mute);border-radius:14px;padding:9px 4px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:.15s}
 nav.bn .tab.on{background:var(--gl);color:var(--g)}
@@ -135,6 +135,16 @@ button.all{margin-top:10px;border:0;background:var(--g);color:#fff;border-radius
 .pill.ok{background:var(--gl);color:var(--g)}
 .pill.warn{background:var(--wl);color:var(--w)}
 .pill.off{background:var(--tg);color:var(--mute)}
+.pill.err{background:var(--rl);color:var(--r)}
+
+/* Error Logs */
+.err-banner{display:flex;align-items:center;justify-content:space-between;background:var(--rl);border:1px solid var(--r);color:var(--r);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:12px;font-weight:700;cursor:pointer}
+.log-row{border-top:1px solid var(--line);padding:9px 0;font-size:12px}
+.log-row:first-child{border-top:0;padding-top:2px}
+.log-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px}
+.log-tag{background:var(--rl);color:var(--r);padding:2px 7px;border-radius:6px;font-weight:800;font-size:10px;text-transform:uppercase}
+.log-ts{color:var(--mute);font-size:11px}
+.log-msg{color:var(--ink);font-weight:600;word-break:break-word}
 
 .sec-lbl{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:16px 2px 8px;display:flex;justify-content:space-between;align-items:center}
 .dsep{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800;color:var(--mute);margin:18px 0 8px}
@@ -303,7 +313,12 @@ h3{font-size:13px;color:var(--mute);margin:18px 2px 6px;font-weight:700;text-tra
 <!-- ABA 5: CONFIGURAÇÕES -->
 <main id="v5" hidden>
   <h1>Configurações</h1>
-  <p class="sub">Integrações, metas pessoais, importações e backup dos dados.</p>
+  <p class="sub">Integrações, metas pessoais, importações e diagnóstico.</p>
+
+  <div id="err-alert" class="err-banner" hidden>
+    <span id="err-alert-txt">⚠️ 0 erro(s) registrado(s)</span>
+    <span>Ver logs →</span>
+  </div>
 
   <section class="meal" id="ghc"><h2>Google Health</h2>
     <div style="margin-top:8px"><span id="ghpill" class="pill off">Não configurado</span></div>
@@ -349,10 +364,65 @@ h3{font-size:13px;color:var(--mute);margin:18px 2px 6px;font-weight:700;text-tra
     <textarea id="bkt" rows="4" hidden style="width:100%;margin-top:8px;font:inherit;font-size:12px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)"></textarea>
   </section>
 
-  <p class="foot" style="text-align:center;margin-top:24px">Rotina Fit · Versão <b id="appver">1.3.1</b></p>
+  <section class="meal" id="logsec"><h2>Logs de erro</h2>
+    <p class="sub" style="margin:4px 0 8px">Resumo automático das falhas recentes de sincronização, importação ou execução.</p>
+    <div id="loglist" style="margin-top:8px"></div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="all" id="logcopy" style="margin:0;background:var(--w)">Copiar logs</button>
+      <button class="all" id="logclr" style="margin:0;background:var(--tg);color:var(--ink)">Limpar logs</button>
+    </div>
+    <p class="sub" id="logmsg" style="margin:8px 0 0"></p>
+  </section>
+
+  <p class="foot" style="text-align:center;margin-top:24px">Rotina Fit · Versão <b id="appver">1.3.2</b></p>
 </main>
 
 <script>
+// ===== SISTEMA DE LOGS DE ERRO RESUMIDOS =====
+const KLOG="plano:errlogs";
+let ELOGS=[];
+try{const r=localStorage.getItem(KLOG);if(r)ELOGS=JSON.parse(r)}catch(e){}
+function saveLogs(){try{localStorage.setItem(KLOG,JSON.stringify(ELOGS.slice(0,50)))}catch(e){}}
+function logErr(src,msg){
+ const clean=String(msg||"Erro desconhecido").replace(/\s+/g," ").trim().slice(0,160);
+ const d=new Date();
+ const ts=String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+ if(ELOGS.length&&ELOGS[0].s===src&&ELOGS[0].m===clean){
+  ELOGS[0].ts=ts;ELOGS[0].c=(ELOGS[0].c||1)+1;
+ }else{
+  ELOGS.unshift({ts,s:String(src||"App").slice(0,24),m:clean,c:1});
+  if(ELOGS.length>50)ELOGS.length=50;
+ }
+ saveLogs();
+ rLogs();
+}
+function rLogs(){
+ const list=document.getElementById("loglist");
+ const alertBox=document.getElementById("err-alert");
+ const alertTxt=document.getElementById("err-alert-txt");
+ const cfgBtn=document.getElementById("bcfg");
+ const total=ELOGS.reduce((a,x)=>a+(x.c||1),0);
+
+ if(cfgBtn){
+  let dot=cfgBtn.querySelector(".cfg-dot");
+  if(ELOGS.length){
+   if(!dot){dot=document.createElement("span");dot.className="cfg-dot";cfgBtn.appendChild(dot)}
+  }else if(dot){dot.remove()}
+ }
+ if(alertBox&&alertTxt){
+  alertBox.hidden=!ELOGS.length;
+  alertTxt.textContent="⚠️ "+total+" erro(s) registrado(s) recentemente";
+ }
+ if(!list)return;
+ if(!ELOGS.length){
+  list.innerHTML='<p class="sub" style="margin:4px 0 0">Nenhum erro registrado. Tudo funcionando normalmente ✓</p>';
+  return;
+ }
+ list.innerHTML=ELOGS.map(x=>'<div class="log-row"><div class="log-top"><span class="log-tag">'+esc(x.s)+(x.c>1?' ('+x.c+'x)':'')+'</span><span class="log-ts">'+esc(x.ts)+'</span></div><div class="log-msg">'+esc(x.m)+'</div></div>').join("");
+}
+window.addEventListener("error",e=>{if(e&&e.message)logErr("Sistema",e.message+(e.lineno?" (L"+e.lineno+")":""))});
+window.addEventListener("unhandledrejection",e=>{const r=e&&e.reason;logErr("Promessa",r&&r.message?r.message:String(r||"Falha assíncrona"))});
+
 const P=(n,q,k)=>[n,q,k];
 const PAO=[P("Pão de forma","2 fatias (50g)",130),P("Requeijão light","1 colher de sopa rasa (15g)",25),P("Chá","1 xícara (200ml)",0)];
 const BAN=[P("Banana","1 grande (100g)",90),P("Leite desnatado em pó","1 colher de sopa cheia (10g)",36)];
@@ -386,7 +456,7 @@ const today=new Date();
 const KEY="plano:"+today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
 let S={opt:{},chk:{},water:0};
 try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){logErr("Armazenamento","Falha ao salvar progresso diário (memória cheia)")}}
 const sum=a=>a.reduce((x,y)=>x+y,0);
 function items(m){return m.opts[S.opt[m.id]||0].it}
 let AT=null;try{AT=JSON.parse(localStorage.getItem("plano:ativo")||"null")}catch(e){}
@@ -445,7 +515,7 @@ render();
 const KE="plano:estoque";
 let E={tem:{},extra:[]};
 try{const r=localStorage.getItem(KE);if(r)E=Object.assign(E,JSON.parse(r))}catch(e){}
-const saveE=()=>{try{localStorage.setItem(KE,JSON.stringify(E))}catch(e){}};
+const saveE=()=>{try{localStorage.setItem(KE,JSON.stringify(E))}catch(e){logErr("Armazenamento","Falha ao salvar estoque")}};
 const STK=[["Proteínas",[["Filé de frango","g",1800,100],["Ovos","un",30,6],["Atum sólido ao natural (lata)","un",15,1],["Whey concentrado","g",900,100]]],
 ["Pães e grãos",[["Pão de forma","fatias",60,10],["Arroz (cru)","g",600,100],["Feijão carioca (cru)","g",600,100]]],
 ["Laticínios",[["Iogurte zero 200ml","un",15,1],["Requeijão light","g",450,100]]],
@@ -475,7 +545,7 @@ function goView(v){
  document.querySelectorAll(".nv").forEach(x=>x.classList.toggle("on",x.dataset.v===v));
  if(v==="0")rH();
  if(v==="2")rE();
- if(v==="3"||v==="5")rC();
+ if(v==="3"||v==="5"){rC();rLogs()}
  if(v==="4")rR();
  window.scrollTo(0,0);
 }
@@ -489,7 +559,7 @@ let W={a:1,b:0};try{const r=localStorage.getItem("plano:dias");if(r)W=JSON.parse
 const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 let C={log:[]},cm="p",gr="d";
 try{const r=localStorage.getItem(KC);if(r)C=Object.assign(C,JSON.parse(r))}catch(e){}
-const saveC=()=>{try{localStorage.setItem(KC,JSON.stringify(C))}catch(e){}};
+const saveC=()=>{try{localStorage.setItem(KC,JSON.stringify(C))}catch(e){logErr("Armazenamento","Falha ao salvar dados do corpo")}};
 (function(){let done=false;try{done=!!localStorage.getItem("plano:seed")}catch(e){}if(done)return;if(!C.log.some(x=>x.d==="2026-05-04"))C.log.push({d:"2026-05-04",p:77.6,g:25.4,m:54,ini:1});if(!I.a)I.a=174;try{localStorage.setItem("plano:imc",JSON.stringify(I));localStorage.setItem(KC,JSON.stringify(C));localStorage.setItem("plano:seed","1")}catch(e){}})();
 const MET={p:["Peso","kg"],g:["Gordura","%"],m:["Músculo","kg"],s:["Sono","h"],st:["Passos",""],tm:["Treino","min"],tk:["Gasto no treino","kcal"]};
 const fmt=v=>String(v).replace(".",",");
@@ -514,13 +584,19 @@ document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)r
  if(t.dataset.gr){gr=t.dataset.gr;rC();return}
  if(t.dataset.del){C.log=C.log.filter(x=>x.d!==t.dataset.del);saveC();rC();return}
  if(t.id==="xadd"){const tp=document.getElementById("xt").value.trim(),mn=parseFloat(document.getElementById("xm").value);if(!tp||!(mn>0))return;addW(ymd(new Date()),{t:tp.slice(0,40),min:Math.round(mn),kc:numv("xk"),km:numv("xd"),h:""});["xt","xm","xk","xd"].forEach(i=>document.getElementById(i).value="");document.getElementById("xmsg").textContent="Treino adicionado.";saveC();rC();return}
- if(t.id==="xread"){const r=parseW(document.getElementById("xl").value);let n=0;r.forEach(o=>{if(addW(o.d,o.w))n++});document.getElementById("xmsg").textContent=n?n+" treino(s) adicionados.":"Não achei treinos novos. Formato: data | tipo | duração | kcal | km | hora.";if(n)document.getElementById("xl").value="";saveC();rC();return}
+ if(t.id==="xread"){const r=parseW(document.getElementById("xl").value);let n=0;r.forEach(o=>{if(addW(o.d,o.w))n++});document.getElementById("xmsg").textContent=n?n+" treino(s) adicionados.":"Não achei treinos novos. Formato: data | tipo | duração | kcal | km | hora.";if(!n)logErr("Treinos","Nenhum treino válido encontrado na lista colada");if(n)document.getElementById("xl").value="";saveC();rC();return}
  if(t.id==="gread"){gShow(document.getElementById("gj").value);return}
  if(t.id==="gfile"){document.getElementById("gf").click();return}
  if(t.id==="gsave"){GP.forEach(o=>{const old=C.log.find(x=>x.d===o.d);if(old)Object.assign(old,o);else C.log.push(o)});document.getElementById("gmsg").textContent=GP.length+" dia(s) salvos.";GP=[];t.hidden=true;saveC();rC();return}
  if(t.id==="bkgen"){bkGen();return}
  if(t.id==="bkrst"){bkRestore(t);return}
  if(t.id==="csv"){dlCsv();return}
+ if(t.id==="logcopy"){
+  const txt=ELOGS.length?ELOGS.map(x=>"["+x.ts+"] "+x.s+(x.c>1?" ("+x.c+"x)":"")+": "+x.m).join("\n"):"Sem logs.";
+  try{navigator.clipboard.writeText(txt).then(()=>{document.getElementById("logmsg").textContent="Logs copiados!"},"")}catch(x){document.getElementById("logmsg").textContent="Não consegui copiar."}
+  return;
+ }
+ if(t.id==="logclr"){ELOGS=[];saveLogs();rLogs();document.getElementById("logmsg").textContent="Logs limpos.";return}
  if(t.id==="snsave"){const v=parseFloat(document.getElementById("sn").value);if(!(v>0&&v<=24))return;const d=ymd(new Date()),old=C.log.find(x=>x.d===d);if(old)old.s=v;else C.log.push({d,s:v});document.getElementById("sn").value="";saveC();rC();return}
  if(t.id==="isave"){const a=parseFloat(document.getElementById("ia").value),m=parseFloat(document.getElementById("im").value);if(a>=100&&a<=250)I.a=a;if(m>=30&&m<=300)I.m=m;try{localStorage.setItem("plano:imc",JSON.stringify(I))}catch(e){}rC();return}
  if(t.id==="ctxt"){const rs=[];document.getElementById("ct").value.split(/\n/).forEach(l=>{const mm=l.match(/(\d{4}-\d{2}-\d{2})\D+(\d+(?:[.,]\d+)?)(?:\D+(\d+(?:[.,]\d+)?))?(?:\D+(\d+(?:[.,]\d+)?))?/);if(mm){const q=v=>v?parseFloat(v.replace(",",".")):null;rs.push({data:mm[1],hora:"",peso_kg:q(mm[2]),gordura_pct:q(mm[3]),musculo_kg:q(mm[4])})}});handleRegs(rs,document.getElementById("cmsg"));return}
@@ -584,7 +660,7 @@ function handleRegs(rs,m){
  const L=Object.values(by).sort((a,b)=>a.d<b.d?-1:1);
  PEND=L;
  const sv=document.getElementById("cmulti"),f=s=>s.split("-").reverse().join("/");
- if(!L.length){m.textContent="Não achei pesagens nesse texto. Confira o formato AAAA-MM-DD peso gordura.";sv.hidden=true;return}
+ if(!L.length){m.textContent="Não achei pesagens nesse texto. Confira o formato AAAA-MM-DD peso gordura.";sv.hidden=true;logErr("Balança OKOK","Nenhuma pesagem válida encontrada no texto colado");return}
  m.textContent="Li "+L.length+" pesagens, de "+f(L[0].d)+" a "+f(L[L.length-1].d)+". Toque abaixo para salvar.";
  sv.textContent="Salvar "+L.length+" registros";sv.hidden=false}
 
@@ -593,7 +669,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 function extra(x){return(x.km!=null?" · "+fmt(x.km)+" km":"")+(x.kc!=null?" · "+fmt(x.kc)+" kcal ativas":"")+(x.fc!=null?" · FC "+fmt(x.fc)+" bpm":"")+(x.tr?" · "+esc(x.tr):"")+(x.w&&x.w.length?" · "+x.w.map(w=>esc(w.t)).join(", "):"")}
 function csvRows(t){const L=t.split(/\r?\n/).filter(l=>l.trim());if(L.length<2)return[];const sep=(L[0].split(";").length>L[0].split(",").length)?";":",";const H=L[0].split(sep).map(h=>h.trim().replace(/^"|"$/g,""));return L.slice(1).map(l=>{const c=l.split(sep),o={};H.forEach((h,i)=>{o[h]=(c[i]||"").trim().replace(/^"|"$/g,"")});return o})}
 function gParse(txt){let rs=null;const tt=String(txt).trim();
- if(tt[0]==="{"||tt[0]==="["){try{const j=JSON.parse(tt);rs=Array.isArray(j)?j:(j&&(j.records||j.Data))}catch(e){return null}}else rs=csvRows(tt);
+ if(tt[0]==="{"||tt[0]==="["){try{const j=JSON.parse(tt);rs=Array.isArray(j)?j:(j&&(j.records||j.Data))}catch(e){logErr("Importação","JSON inválido no arquivo/texto do Google Health");return null}}else rs=csvRows(tt);
  if(!Array.isArray(rs))return null;
  const num=v=>{const x=typeof v==="number"?v:parseFloat(String(v).replace(",","."));return isFinite(x)?x:null};
  rs=rs.map(r=>{if(!r||typeof r!=="object")return null;const lr={};for(const k in r)lr[k.toLowerCase().replace(/[^a-z0-9]/g,"")]=r[k];
@@ -613,11 +689,11 @@ function gParse(txt){let rs=null;const tt=String(txt).trim();
  const g={};out.forEach(o=>{const p=g[o.d];if(!p){g[o.d]=o;return}const sum=o._iv;["st","km","kc"].forEach(k=>{if(o[k]!=null)p[k]=p[k]!=null?(sum?p[k]+o[k]:Math.max(p[k],o[k])):o[k]});["s","fc","tr"].forEach(k=>{if(o[k]!=null)p[k]=o[k]})});
  return Object.values(g).map(o=>{delete o._iv;return o})}
 function gShow(txt){const m=document.getElementById("gmsg"),b=document.getElementById("gsave"),out=gParse(txt);
- if(!out||!out.length){GP=[];b.hidden=true;m.textContent="Não achei dias válidos. Preciso de uma coluna de data e de passos ou sono.";return}
+ if(!out||!out.length){GP=[];b.hidden=true;m.textContent="Não achei dias válidos. Preciso de uma coluna de data e de passos ou sono.";logErr("Importação","Arquivo/texto sem colunas válidas de data, passos ou sono");return}
  out.sort((a,c)=>a.d<c.d?-1:1);GP=out;const f=s=>s.split("-").reverse().join("/");
  m.textContent="Li "+out.length+" dia(s), de "+f(out[0].d)+" a "+f(out[out.length-1].d)+".";
  b.textContent="Salvar "+out.length+" dia(s)";b.hidden=false}
-document.getElementById("gf").onchange=async e=>{const fl=e.target.files[0];if(!fl)return;try{const t=await fl.text();document.getElementById("gj").value=t.slice(0,200000);gShow(t)}catch(x){document.getElementById("gmsg").textContent="Não consegui abrir o arquivo."}e.target.value=""};
+document.getElementById("gf").onchange=async e=>{const fl=e.target.files[0];if(!fl)return;try{const t=await fl.text();document.getElementById("gj").value=t.slice(0,200000);gShow(t)}catch(x){document.getElementById("gmsg").textContent="Não consegui abrir o arquivo.";logErr("Arquivo","Erro ao ler arquivo selecionado")}e.target.value=""};
 
 const MN=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 function relKeys(){const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("plano:rel:"))ks.push(k)}return ks.sort().reverse()}
@@ -639,11 +715,11 @@ function parseW(t){const out=[];String(t).split(/\r?\n/).forEach(l=>{const p=l.s
   if(!(mn>0)||!p[1])return;const q=s=>{const v=parseFloat(String(s||"").replace(",","."));return isFinite(v)?v:null};
   out.push({d,w:{t:p[1].slice(0,40),min:mn,kc:q(p[3]),km:q(p[4]),h:(p[5]||"").slice(0,5)}})});return out}
 
-function bkGen(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("plano:")&&k!=="plano:seed")o[k]=localStorage.getItem(k)}
+function bkGen(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("plano:")&&k!=="plano:seed"&&k!==KLOG)o[k]=localStorage.getItem(k)}
  const txt=JSON.stringify({app:"rotina-fit",v:1,d:o}),ta=document.getElementById("bkt"),m=document.getElementById("bkm");ta.hidden=false;ta.value=txt;
  m.textContent="Backup gerado. Copie o texto da caixa abaixo e guarde em um lugar seguro.";
  try{navigator.clipboard.writeText(txt).then(()=>{m.textContent="Backup copiado. Cole em um lugar seguro, como as suas notas."},()=>{})}catch(e){}}
-function bkRestore(t){const m=document.getElementById("bkm");let j=null;try{j=JSON.parse(document.getElementById("bkt").value)}catch(e){}
+function bkRestore(t){const m=document.getElementById("bkm");let j=null;try{j=JSON.parse(document.getElementById("bkt").value)}catch(e){logErr("Backup","JSON de backup inválido ou corrompido")}
  if(!j||j.app!=="rotina-fit"||!j.d){m.textContent="Cole o texto do backup na caixa abaixo antes de restaurar.";document.getElementById("bkt").hidden=false;return}
  if(t.dataset.c!=="1"){t.dataset.c="1";t.textContent="Toque de novo para restaurar";setTimeout(()=>{if(t.isConnected){t.dataset.c="";t.textContent="Restaurar do texto"}},4000);return}
  let n=0;for(const k in j.d){if(!k.startsWith("plano:")||typeof j.d[k]!=="string")continue;let v=j.d[k];
@@ -655,7 +731,7 @@ async function dlCsv(){
  const L=[...C.log].sort((a,b)=>a.d<b.d?-1:1);
  const rows=["data,peso_kg,gordura_pct,musculo_kg,sono_h,passos"].concat(L.map(x=>[x.d,x.p,x.g,x.m,x.s,x.st].map(v=>v==null?"":v).join(",")));
  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+rows.join("\n")],{type:"text/csv"}));a.download="rotina-fit-corpo.csv";a.click();m.textContent="Planilha CSV baixada."}
- catch(e){m.textContent="Não consegui baixar o arquivo."}}
+ catch(e){m.textContent="Não consegui baixar o arquivo.";logErr("CSV","Falha ao gerar download da planilha CSV")}}
 
 function grm(q){const m=String(q).match(/(\d+(?:[.,]\d+)?)\s*g\b/);return m?parseFloat(m[1].replace(",",".")):0}
 function mlm(q){const m=String(q).match(/(\d+(?:[.,]\d+)?)\s*ml/);return m?parseFloat(m[1].replace(",",".")):0}
@@ -684,6 +760,17 @@ document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)r
   const t=h.textContent.trim(),set=()=>{h.textContent=t+(b.hidden?"  ▸":"  ▾")};b.hidden=!open.includes(t);set();
   h.setAttribute("role","button");h.tabIndex=0;h.style.cursor="pointer";
   const tg=()=>{b.hidden=!b.hidden;set()};h.onclick=tg;h.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();tg()}}})})();
+
+const errAlertEl=document.getElementById("err-alert");
+if(errAlertEl)errAlertEl.onclick=()=>{
+ const sec=document.getElementById("logsec");
+ if(sec){
+  const body=sec.querySelector("div");
+  const h=sec.querySelector("h2");
+  if(body&&body.hidden&&h)h.click();
+  sec.scrollIntoView({behavior:"smooth"});
+ }
+};
 
 function openSheet(h){document.getElementById("sheetc").innerHTML=h;document.getElementById("sheet").classList.add("on")}
 function closeSheet(){document.getElementById("sheet").classList.remove("on")}
@@ -950,20 +1037,29 @@ async function ghSync(msgEl){
  }
  const firstTime=!GH.linked;
  m.textContent=firstTime?"Abrindo permissões do Google...":"Conectando ao Google...";
- try{await ghLoadGis();await ghToken(firstTime)}catch(e){m.textContent="Não foi possível conectar: "+(e.message||e.code);updateGhUi();return}
+ try{await ghLoadGis();await ghToken(firstTime)}catch(e){
+  const errTxt=e.message||e.code;
+  m.textContent="Não foi possível conectar: "+errTxt;
+  logErr("Google Auth",errTxt);
+  updateGhUi();return;
+ }
  updateGhUi();
  m.textContent="Sincronizando últimos 14 dias...";
  const now=new Date(),from=new Date(now.getFullYear(),now.getMonth(),now.getDate()-13),tom=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1),fd=ymd(from);
  const dd=d=>({year:d.getFullYear(),month:d.getMonth()+1,day:d.getDate()}),z={hours:0,minutes:0,seconds:0,nanos:0};
  const got={passos:0,sono:0,peso:0,gordura:0,treinos:0},errs=[];
  const ent=d=>{let e=C.log.find(x=>x.d===d);if(!e){e={d};C.log.push(e)}return e};
- const part=async(nm,fn)=>{try{await fn()}catch(e){errs.push(nm+": "+((e instanceof TypeError)?"sem acesso à API (rede ou CORS)":(e.message||e.code||"erro")))}};
+ const part=async(nm,fn)=>{try{await fn()}catch(e){
+  const msg=(e instanceof TypeError)?"sem acesso à API (rede ou CORS)":(e.message||e.code||"erro");
+  errs.push(nm+": "+msg);
+  logErr("Health · "+nm,msg);
+ }};
 
  // 1. Passos
  await part("passos",async()=>{const r=await ghApi("dataTypes/steps/dataPoints:dailyRollUp",{method:"POST",body:{range:{start:{date:dd(from),time:z},end:{date:dd(tom),time:z}},windowSizeDays:1}});
   (r.rollupDataPoints||[]).forEach(p=>{const c=p.civilStartTime&&p.civilStartTime.date;if(!c)return;const n=Number(p.steps&&p.steps.countSum);if(isFinite(n)&&n>0){ent(c.year+"-"+String(c.month).padStart(2,"0")+"-"+String(c.day).padStart(2,"0")).st=n;got.passos++}})});
 
- // 2. Sono (filtro com horário + cálculo fallback pela duração do intervalo)
+ // 2. Sono
  await part("sono",async()=>{
   const q=encodeURIComponent('sleep.interval.civil_end_time >= "'+fd+'T00:00:00"');
   let r;
@@ -1048,6 +1144,7 @@ document.addEventListener("click",e=>{
   i.oninput=sv;i.onchange=sv;i.onpaste=()=>setTimeout(sv,20);
  }
  updateGhUi();
+ rLogs();
  ghLoadGis().catch(()=>{});
 })();
 (function(){const b=document.querySelector('.nv[data-v="4"]');if(b)b.hidden=true})();
