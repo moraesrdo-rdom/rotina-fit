@@ -236,6 +236,8 @@ try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catc
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const sum=a=>a.reduce((x,y)=>x+y,0);
 function items(m){return m.opts[S.opt[m.id]||0].it}
+let AT=null;try{AT=JSON.parse(localStorage.getItem("plano:ativo")||"null")}catch(e){}
+const nfmt=n=>Math.round(n).toLocaleString("pt-BR");
 function render(){
   let plan=0,eaten=0,pp=0,ep=0;
   const root=document.getElementById("meals");root.innerHTML="";
@@ -636,8 +638,6 @@ document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)r
   const t=h.textContent.trim(),set=()=>{h.textContent=t+(b.hidden?"  ▸":"  ▾")};b.hidden=!open.includes(t);set();
   h.setAttribute("role","button");h.tabIndex=0;h.style.cursor="pointer";
   const tg=()=>{b.hidden=!b.hidden;set()};h.onclick=tg;h.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();tg()}}})})();
-let AT=null;try{AT=JSON.parse(localStorage.getItem("plano:ativo")||"null")}catch(e){}
-const nfmt=n=>Math.round(n).toLocaleString("pt-BR");
 function openSheet(h){document.getElementById("sheetc").innerHTML=h;document.getElementById("sheet").classList.add("on")}
 function closeSheet(){document.getElementById("sheet").classList.remove("on")}
 function rH(){
@@ -715,6 +715,8 @@ const ghOff=(t,off)=>new Date(new Date(t).getTime()+(parseInt(off)||0)*1000).toI
 const ghExName=t=>({RUNNING:"Corrida",WALKING:"Caminhada",CYCLING:"Ciclismo",WEIGHTLIFTING:"Musculação",STRENGTH_TRAINING:"Musculação",SWIMMING:"Natação",TREADMILL:"Esteira",HIKING:"Trilha",WORKOUT:"Treino"})[t]||(t?String(t).toLowerCase().replace(/_/g," ").replace(/^./,c=>c.toUpperCase()).slice(0,30):"Treino");
 async function ghSync(){
  const m=document.getElementById("ghm");
+ const inp=document.getElementById("ghid");
+ if(inp&&inp.value.trim())GH.id=inp.value.trim();
  if(!GH.id){m.textContent="Cole o ID do cliente primeiro.";return}
  m.textContent="Conectando ao Google...";
  try{await ghLoadGis();await ghToken()}catch(e){m.textContent="Não consegui entrar: "+(e.message||e.code);return}
@@ -741,10 +743,9 @@ async function ghSync(){
  m.textContent=(ok?"Sincronizado: "+ok+". ":"Nada novo encontrado. ")+(errs.length?"Avisos: "+errs.join(" · "):"");
 }
 document.addEventListener("click",e=>{const t=e.target.closest("button");if(t&&t.id==="ghsync")ghSync()});
-(function(){const i=document.getElementById("ghid");if(!i)return;i.value=GH.id;i.onchange=()=>{GH.id=i.value.trim();try{localStorage.setItem("plano:ghid",GH.id)}catch(e){}};ghLoadGis().catch(()=>{})})();
+(function(){const i=document.getElementById("ghid");if(!i)return;i.value=GH.id;const sv=()=>{GH.id=i.value.trim();try{localStorage.setItem("plano:ghid",GH.id)}catch(e){}};i.oninput=sv;i.onchange=sv;ghLoadGis().catch(()=>{})})();
 (function(){const b=document.querySelector('.nv[data-v="4"]');if(b)b.hidden=true;["shpull","shpush"].forEach(i=>{const x=document.getElementById(i);if(x)x.hidden=true})})();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
-
 </script>
 </body>
 </html>
