@@ -1,4 +1,4 @@
-const CACHE = 'rotina-fit-v2.0.0';
+const CACHE = 'rotina-fit-v2.1.0';
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -31,7 +31,7 @@ self.addEventListener("fetch", e => {
       })
       .catch(() =>
         caches.match(e.request)
-          .then(r => r || caches.match("index.html"))
+          .then(r => r || (e.request.mode === "navigate" ? caches.match("index.html") : null))
           .then(r => r || Response.error())
       )
   );
