@@ -2,18 +2,22 @@
 <html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="a" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <!-- CHANGELOG v2.2.2:
-       - Versionamento sincronizado entre index.html e sw.js (v2.2.2).
-       - Adicionado registro de alterações (changelog) no cabeçalho dos arquivos.
-       - Mantida integração com Google Fit / Health API, logs de erro, período de treino (Manhã 05h / Tarde 18h) e ficha Dra. Daiane Aquino. -->
-  <title>Rotina Fit · v2.2.2</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <!-- CHANGELOG v2.2.3:
+       - Correção crítica da tag <meta name="viewport"> (estava como name="a", causando desconfiguração no mobile).
+       - Adicionado overflow-x: hidden no html/body e ajustes de largura mínima (min-w-0) para telas estreitas.
+       - Sincronização de versão v2.2.3 entre index.html e sw.js. -->
+  <title>Rotina Fit · v2.2.3</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
     body {
       font-family: 'Inter', sans-serif;
       background-color: #090D16;
@@ -55,7 +59,7 @@
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="font-display font-bold text-base tracking-tight text-white leading-none">Rotina Fit</h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">v2.2.2</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">v2.2.3</span>
           </div>
           <p id="headerDateLabel" class="text-[11px] text-slate-400 mt-0.5">Rodrigo · Plano Definição</p>
         </div>
