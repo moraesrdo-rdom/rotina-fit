@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <!-- CHANGELOG v2.2.5:
-       - Correção do travamento de rolagem vertical no mobile causado por overflow-x: hidden aplicado simultaneamente em html e body + overscroll-behavior-y: none.
-       - Uso de overflow-x: clip seguro apenas no container principal e touch-action: pan-y nativo. -->
-  <title>Rotina Fit · v2.2.5</title>
+  <!-- CHANGELOG v2.2.8:
+       - Client ID OAuth (249868442004-h91618ji4pa391lve28k5kc9666l2as4.apps.googleusercontent.com) embutido diretamente no código.
+       - Fluxo simplificado de 1 clique ("Conectar com Google e Aceitar Termos") e restauração dos botões de ação e logs na aba Google Health. -->
+  <title>Rotina Fit · v2.2.8</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -61,7 +61,7 @@
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="font-display font-bold text-base tracking-tight text-white leading-none">Rotina Fit</h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">v2.2.5</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">v2.2.8</span>
           </div>
           <p id="headerDateLabel" class="text-[11px] text-slate-400 mt-0.5">Rodrigo · Plano Definição</p>
         </div>
@@ -568,32 +568,45 @@
           <div class="flex items-center justify-between">
             <div>
               <h3 class="font-display font-bold text-xs text-white">Google Health / Fit API</h3>
-              <p id="healthStatusText" class="text-[11px] text-amber-400 mt-0.5">Não configurado · Modo local ativo</p>
+              <p id="healthStatusText" class="text-[11px] text-amber-400 mt-0.5">Pronto para conectar · Client ID configurado</p>
             </div>
             <span id="healthStatusPill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/25">Offline</span>
           </div>
 
-          <div>
-            <label class="text-[11px] text-slate-400 block mb-1">Google OAuth Client ID</label>
-            <input type="text" id="cfgHealthClientId" placeholder="Ex: 123456789-abc.apps.googleusercontent.com" class="w-full touch-target rounded-xl bg-[#111827] border border-white/10 px-3 text-xs text-white font-mono focus:outline-none focus:border-emerald-500">
+          <div class="bg-[#111827] rounded-xl p-2.5 border border-white/10 space-y-1">
+            <span class="text-[10px] text-slate-400 block">Client ID OAuth integrado:</span>
+            <code id="cfgHealthClientIdDisplay" class="text-[10px] text-emerald-300 font-mono break-all block">249868442004-h91618ji4pa391lve28k5kc9666l2as4.apps.googleusercontent.com</code>
           </div>
 
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="connectGoogleHealth()" class="touch-target rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition active:scale-95">🔗 Conectar & Sincronizar</button>
-            <button onclick="disconnectGoogleHealth()" class="touch-target rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 font-semibold text-xs transition">Desconectar</button>
-          </div>
-        </div>
-
-        <div class="bg-[#0C121E] rounded-2xl p-3.5 border border-white/[0.06] space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-300">⚠️ Logs de Sincronização (<span id="healthErrorCount">0</span>)</span>
-            <div class="flex gap-2">
-              <button onclick="copyHealthLogs()" class="text-[11px] font-semibold text-sky-400 hover:underline">Copiar</button>
-              <button onclick="clearHealthLogs()" class="text-[11px] font-semibold text-rose-400 hover:underline">Limpar</button>
+          <div class="grid grid-cols-1 gap-2">
+            <button type="button" onclick="connectGoogleHealth()" class="w-full touch-target rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-3 py-2.5 flex items-center justify-center gap-2 transition active:scale-95 shadow-lg shadow-emerald-500/15">
+              <span>🔗</span> Conectar com Google e Aceitar Permissões
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="syncGoogleHealthNow()" class="touch-target rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 font-semibold text-xs transition">↻ Sincronizar Agora</button>
+              <button type="button" onclick="disconnectGoogleHealth()" class="touch-target rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 font-semibold text-xs transition">Desconectar</button>
             </div>
           </div>
-          <div id="healthLogsBox" class="bg-[#111827] rounded-xl p-2.5 border border-white/5 text-[10px] font-mono text-slate-400 max-h-28 overflow-y-auto space-y-1">
-            <p class="text-slate-500 italic">Nenhum erro ou evento registrado.</p>
+
+          <div class="bg-[#111827] rounded-xl p-2.5 border border-white/10 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="text-[10px] text-slate-400 block">Origem atual (autorizada):</span>
+              <code id="currentOriginLabel" class="text-[11px] text-sky-300 font-mono truncate block">https://moraesrdo-rdom.github.io</code>
+            </div>
+            <button type="button" onclick="copyCurrentOrigin()" class="px-2.5 py-1.5 rounded-lg bg-sky-500/15 border border-sky-500/30 text-[10px] font-bold text-sky-300 shrink-0">Copiar URI</button>
+          </div>
+
+          <div class="space-y-1.5 pt-1 border-t border-white/[0.06]">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-semibold text-slate-400">Logs de Sincronização (<span id="healthErrorCount">0</span> erros)</span>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="copyHealthLogs()" class="text-[10px] text-sky-400 hover:underline">Copiar</button>
+                <button type="button" onclick="clearHealthLogs()" class="text-[10px] text-slate-400 hover:underline">Limpar</button>
+              </div>
+            </div>
+            <div id="healthLogsBox" class="bg-[#111827] rounded-xl p-2.5 border border-white/5 text-[10px] font-mono space-y-1 max-h-28 overflow-y-auto">
+              <p class="text-slate-500 italic">Nenhum erro ou evento registrado.</p>
+            </div>
           </div>
         </div>
       </div>
@@ -754,6 +767,7 @@
 
   <script>
     const STORAGE_KEY = 'rotina_fit_v2_1_state';
+    const DEFAULT_GOOGLE_CLIENT_ID = '249868442004-h91618ji4pa391lve28k5kc9666l2as4.apps.googleusercontent.com';
 
     // FICHA OFICIAL: DRA. DAIANE AQUINO (CRN-3 78589)
     const DAIANE_DEFAULT_MEALS = [
@@ -1098,7 +1112,7 @@
         meals: JSON.parse(JSON.stringify(DAIANE_DEFAULT_MEALS)),
         workouts: [],
         healthApi: {
-          clientId: '',
+          clientId: DEFAULT_GOOGLE_CLIENT_ID,
           connected: false,
           lastSync: '',
           metrics: {
@@ -1146,6 +1160,7 @@
           healthApi: {
             ...def.healthApi,
             ...(parsed.healthApi || {}),
+            clientId: (parsed.healthApi && parsed.healthApi.clientId) ? parsed.healthApi.clientId : DEFAULT_GOOGLE_CLIENT_ID,
             metrics: { ...def.healthApi.metrics, ...((parsed.healthApi && parsed.healthApi.metrics) || {}) }
           },
           weeklySchedule: Array.isArray(parsed.weeklySchedule) && parsed.weeklySchedule.length === 7 ? parsed.weeklySchedule : def.weeklySchedule,
@@ -1586,7 +1601,10 @@
       document.getElementById('cfgGoalProt').value = appState.profile.goalProt;
       document.getElementById('cfgWaterGoal').value = appState.profile.waterGoal;
       document.getElementById('cfgGoalWeight').value = appState.profile.goalWeight;
-      document.getElementById('cfgHealthClientId').value = (appState.healthApi && appState.healthApi.clientId) || '';
+      if (!appState.healthApi) appState.healthApi = getDefaultState().healthApi;
+      if (!appState.healthApi.clientId) appState.healthApi.clientId = DEFAULT_GOOGLE_CLIENT_ID;
+      const dispEl = document.getElementById('cfgHealthClientIdDisplay');
+      if (dispEl) dispEl.textContent = appState.healthApi.clientId;
       switchSettingsSubtab(subtab);
       document.getElementById('settingsModal').classList.remove('hidden');
     }
@@ -1612,22 +1630,8 @@
     }
 
     function connectGoogleHealth() {
-      const rawInput = document.getElementById('cfgHealthClientId').value;
-      const clientId = rawInput.replace(/\s+/g, '').trim();
-      document.getElementById('cfgHealthClientId').value = clientId;
-
-      if (!clientId) {
-        logHealthEvent('Tentativa de conexão sem Client ID OAuth informado.', true);
-        saveAppState();
-        showToast('Informe o Client ID OAuth primeiro');
-        return;
-      }
-      if (!clientId.endsWith('.apps.googleusercontent.com')) {
-        logHealthEvent(`Formato inválido de Client ID ("${clientId.slice(0, 24)}..."). Deve terminar com .apps.googleusercontent.com (tipo Aplicativo Web).`, true);
-        saveAppState();
-        showToast('Client ID deve terminar em .apps.googleusercontent.com');
-        return;
-      }
+      if (!appState.healthApi) appState.healthApi = getDefaultState().healthApi;
+      const clientId = (appState.healthApi.clientId || DEFAULT_GOOGLE_CLIENT_ID).replace(/\s+/g, '').trim();
       appState.healthApi.clientId = clientId;
       saveAppState();
 
@@ -1642,11 +1646,15 @@
         googleTokenClient = google.accounts.oauth2.initTokenClient({
           client_id: clientId,
           scope: GOOGLE_FIT_SCOPES,
+          enable_granular_consent: true,
           callback: async (tokenResponse) => {
             if (tokenResponse && tokenResponse.error) {
-              logHealthEvent(`Erro OAuth: ${tokenResponse.error} - ${tokenResponse.error_description || ''}`, true);
+              const extraHint = tokenResponse.error === 'access_denied'
+                ? ' (Verifique no Google Auth Platform > Acesso a dados se os escopos da Fitness API foram salvos e marque as caixinhas no pop-up)'
+                : '';
+              logHealthEvent(`Erro OAuth: ${tokenResponse.error} - ${tokenResponse.error_description || ''}${extraHint}`, true);
               saveAppState();
-              showToast('Falha na autorização Google');
+              showToast('Acesso negado — veja a dica no log');
               return;
             }
             googleAccessToken = tokenResponse.access_token;
@@ -1656,7 +1664,7 @@
             await fetchGoogleFitData(googleAccessToken);
           }
         });
-        googleTokenClient.requestAccessToken({ prompt: 'consent' });
+        googleTokenClient.requestAccessToken({ prompt: 'select_account consent' });
       } catch (err) {
         logHealthEvent(`Exceção ao iniciar OAuth: ${err.message}`, true);
         saveAppState();
@@ -1674,6 +1682,13 @@
       logHealthEvent('Conta desconectada manualmente pelo usuário.', false);
       saveAppState();
       showToast('Conta Google Health desconectada');
+    }
+
+    function copyCurrentOrigin() {
+      const origin = window.location.origin;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(origin).then(() => showToast(`Origem copiada: ${origin}`)).catch(() => {});
+      }
     }
 
     async function fetchGoogleFitData(token) {
@@ -1870,15 +1885,9 @@
       showToast('Métricas Google Health atualizadas!');
     }
     async function syncGoogleHealthNow() {
-      if (!appState.healthApi || !appState.healthApi.clientId) {
-        logHealthEvent('Sincronização solicitada sem Client ID configurado.', true);
-        saveAppState();
-        openSettingsModal('health');
-        showToast('Configure o Client ID do Google Health');
-        return;
-      }
+      if (!appState.healthApi) appState.healthApi = getDefaultState().healthApi;
+      if (!appState.healthApi.clientId) appState.healthApi.clientId = DEFAULT_GOOGLE_CLIENT_ID;
       if (!googleAccessToken) {
-        openSettingsModal('health');
         connectGoogleHealth();
         return;
       }
@@ -2145,6 +2154,8 @@
 
       const hStatusText = document.getElementById('healthStatusText');
       const hStatusPill = document.getElementById('healthStatusPill');
+      const originLabel = document.getElementById('currentOriginLabel');
+      if (originLabel) originLabel.textContent = window.location.origin;
       if (hStatusText && hStatusPill) {
         if (hApi.connected) {
           hStatusText.textContent = `Conectado · Última sincronização às ${hApi.lastSync || 'agora'}`;
@@ -2152,7 +2163,7 @@
           hStatusPill.textContent = 'Ativo';
           hStatusPill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25';
         } else {
-          hStatusText.textContent = 'Não configurado · Modo local ativo';
+          hStatusText.textContent = 'Pronto para conectar · Toque no botão verde acima';
           hStatusText.className = 'text-[11px] text-amber-400 mt-0.5';
           hStatusPill.textContent = 'Offline';
           hStatusPill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/25';
