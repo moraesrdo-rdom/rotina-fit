@@ -13,7 +13,7 @@
 <style>
 :root{
   --bg:#f2f5f3;--card:#ffffff;--ink:#15221b;--mute:#607066;--line:#dfe6e1;
-  --g:#247a4d;--g-dark:#155233;--gl:#e0f1e7;--r:#d6453d;--rl:#fbe9e8;--w:#2574a9;--wl:#e2eff8;--pur:#6d44b8;--purl:#ece5f8;
+  --g:#247a4d;--g-dark:#155233;--gl:#e0f1e7;--r:#d6453d;--rl:#fbe9e8;--w:#2574a9;--wl:#e2eff8;--pur:#6d44b8;--purl:#ece5f8;--amb:#d97706;--ambl:#fef3c7;
   --tg:#e6ece8;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
@@ -22,13 +22,13 @@
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --bg:#101513;--card:#18201c;--ink:#e7efe9;--mute:#8fa096;--line:#27332d;
-    --g:#47c985;--g-dark:#174c31;--gl:#193527;--r:#ef6a62;--rl:#381c1a;--w:#5caee3;--wl:#182e3d;--pur:#a78bfa;--purl:#271e3d;
+    --g:#47c985;--g-dark:#174c31;--gl:#193527;--r:#ef6a62;--rl:#381c1a;--w:#5caee3;--wl:#182e3d;--pur:#a78bfa;--purl:#271e3d;--amb:#fbbf24;--ambl:#382811;
     --tg:#232e28;
   }
 }
 :root[data-theme="dark"]{
   --bg:#101513;--card:#18201c;--ink:#e7efe9;--mute:#8fa096;--line:#27332d;
-  --g:#47c985;--g-dark:#174c31;--gl:#193527;--r:#ef6a62;--rl:#381c1a;--w:#5caee3;--wl:#182e3d;--pur:#a78bfa;--purl:#271e3d;
+  --g:#47c985;--g-dark:#174c31;--gl:#193527;--r:#ef6a62;--rl:#381c1a;--w:#5caee3;--wl:#182e3d;--pur:#a78bfa;--purl:#271e3d;--amb:#fbbf24;--ambl:#382811;
   --tg:#232e28;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -59,31 +59,39 @@ nav.bn .tab.on{background:var(--gl);color:var(--g)}
 .dual-ring .dc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .dual-ring b{font-size:23px;font-weight:800;line-height:1}
 .dual-ring span{font-size:10px;opacity:.85;margin-top:2px;font-weight:600}
-.exec-metrics{flex:1;display:grid;gap:8px}
-.em-row{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid rgba(255,255,255,.14);padding-bottom:6px}
+.exec-metrics{flex:1;display:grid;gap:7px}
+.em-row{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid rgba(255,255,255,.14);padding-bottom:5px}
 .em-row:last-child{border-bottom:0;padding-bottom:0}
 .em-row span{font-size:12px;opacity:.85}
 .em-row strong{font-size:15px;font-weight:800}
-.em-row small{font-size:11px;opacity:.8;font-weight:600}
+.em-row small{font-size:11px;opacity:.82;font-weight:600}
 
-/* Bento 2x2 Grid (Hoje) */
+/* Bento Grid (Hoje) */
 .bento-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .bento{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;min-height:126px;position:relative;overflow:hidden;cursor:pointer;text-align:left;font:inherit;color:var(--ink);transition:transform .12s}
 .bento:active{transform:scale(.98)}
+.bento.full{grid-column:1 / -1;min-height:auto}
 .bento.water-fill{background:linear-gradient(0deg,var(--wl) var(--wp,0%),var(--card) var(--wp,0%))}
 .b-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--mute);z-index:1}
 .b-ico{width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px;background:var(--tg)}
 .bento.w-card .b-ico{background:var(--wl);color:var(--w)}
 .bento.g-card .b-ico{background:var(--gl);color:var(--g)}
 .bento.p-card .b-ico{background:var(--purl);color:var(--pur)}
+.bento.a-card .b-ico{background:var(--ambl);color:var(--amb)}
 .b-val{font-size:22px;font-weight:800;line-height:1.1;margin:8px 0 2px;z-index:1}
 .b-sub{font-size:11px;color:var(--mute);z-index:1;display:flex;align-items:center;justify-content:space-between;gap:4px}
 .b-bar{height:5px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:6px;z-index:1}
 .b-bar i{display:block;height:100%;border-radius:99px;background:var(--g)}
 .bento.w-card .b-bar i{background:var(--w)}
 .bento.p-card .b-bar i{background:var(--pur)}
+.bento.a-card .b-bar i{background:var(--amb)}
 .wplus{border:0;background:var(--w);color:#fff;border-radius:999px;padding:4px 9px;font:inherit;font-size:11px;font-weight:800;cursor:pointer;z-index:2;box-shadow:0 2px 6px rgba(37,116,169,.28)}
 .spark{width:100%;height:26px;margin-top:4px;display:block;z-index:1}
+
+/* Comparativo Calórico Bar */
+.cal-cmp{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);text-align:center}
+.cal-cmp div span{display:block;font-size:11px;color:var(--mute)}
+.cal-cmp div b{font-size:15px;font-weight:800}
 
 /* Quick Actions & Active Timer */
 .acts{display:flex;gap:8px;margin-bottom:14px}
@@ -322,7 +330,7 @@ h3{font-size:13px;color:var(--mute);margin:18px 2px 6px;font-weight:700;text-tra
 
   <section class="meal" id="ghc"><h2>Google Health</h2>
     <div style="margin-top:8px"><span id="ghpill" class="pill off">Não configurado</span></div>
-    <p class="sub" id="ghstatus" style="margin:2px 0 10px">Permita o acesso ao Google Health para importar passos, sono, peso e treinos automaticamente.</p>
+    <p class="sub" id="ghstatus" style="margin:2px 0 10px">Permita o acesso ao Google Health para importar passos, sono, peso, calorias gastas e treinos automaticamente.</p>
     <button class="all" id="ghsync">Conectar com Google Health</button>
     <button class="all" id="ghdisc" hidden style="background:var(--tg);color:var(--ink)">Desconectar conta</button>
     <p class="sub" id="ghm" style="margin:8px 0 0"></p>
@@ -374,12 +382,12 @@ h3{font-size:13px;color:var(--mute);margin:18px 2px 6px;font-weight:700;text-tra
     <p class="sub" id="logmsg" style="margin:8px 0 0"></p>
   </section>
 
-  <p class="foot" style="text-align:center;margin-top:24px">Rotina Fit · Versão <b id="appver">1.3.3</b></p>
+  <p class="foot" style="text-align:center;margin-top:24px">Rotina Fit · Versão <b id="appver">1.3.5</b></p>
 </main>
 
 <script>
 // ===== UTILITÁRIOS BASE E LOGS DE ERRO RESUMIDOS =====
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]})}
 const KLOG="plano:errlogs";
 let ELOGS=[];
 try{const r=localStorage.getItem(KLOG);if(r)ELOGS=JSON.parse(r)}catch(e){}
@@ -562,7 +570,7 @@ let C={log:[]},cm="p",gr="d";
 try{const r=localStorage.getItem(KC);if(r)C=Object.assign(C,JSON.parse(r))}catch(e){}
 const saveC=()=>{try{localStorage.setItem(KC,JSON.stringify(C))}catch(e){logErr("Armazenamento","Falha ao salvar dados do corpo")}};
 (function(){let done=false;try{done=!!localStorage.getItem("plano:seed")}catch(e){}if(done)return;if(!C.log.some(x=>x.d==="2026-05-04"))C.log.push({d:"2026-05-04",p:77.6,g:25.4,m:54,ini:1});if(!I.a)I.a=174;try{localStorage.setItem("plano:imc",JSON.stringify(I));localStorage.setItem(KC,JSON.stringify(C));localStorage.setItem("plano:seed","1")}catch(e){}})();
-const MET={p:["Peso","kg"],g:["Gordura","%"],m:["Músculo","kg"],s:["Sono","h"],st:["Passos",""],tm:["Treino","min"],tk:["Gasto no treino","kcal"]};
+const MET={p:["Peso","kg"],g:["Gordura","%"],m:["Músculo","kg"],s:["Sono","h"],st:["Passos",""],kc:["Gasto ativo","kcal"],tm:["Treino","min"],tk:["Gasto no treino","kcal"]};
 const fmt=v=>String(v).replace(".",",");
 
 function rC(){
@@ -666,7 +674,7 @@ function handleRegs(rs,m){
  sv.textContent="Salvar "+L.length+" registros";sv.hidden=false}
 
 let GP=[];
-function extra(x){return(x.km!=null?" · "+fmt(x.km)+" km":"")+(x.kc!=null?" · "+fmt(x.kc)+" kcal ativas":"")+(x.fc!=null?" · FC "+fmt(x.fc)+" bpm":"")+(x.tr?" · "+esc(x.tr):"")+(x.w&&x.w.length?" · "+x.w.map(w=>esc(w.t)).join(", "):"")}
+function extra(x){return(x.km!=null?" · "+fmt(x.km)+" km":"")+(x.fc!=null?" · FC "+fmt(x.fc)+" bpm":"")+(x.tr?" · "+esc(x.tr):"")+(x.w&&x.w.length?" · "+x.w.map(w=>esc(w.t)+(w.kc!=null?" ("+nfmt(w.kc)+" kcal)":"")).join(", "):"")}
 function csvRows(t){const L=t.split(/\r?\n/).filter(l=>l.trim());if(L.length<2)return[];const sep=(L[0].split(";").length>L[0].split(",").length)?";":",";const H=L[0].split(sep).map(h=>h.trim().replace(/^"|"$/g,""));return L.slice(1).map(l=>{const c=l.split(sep),o={};H.forEach((h,i)=>{o[h]=(c[i]||"").trim().replace(/^"|"$/g,"")});return o})}
 function gParse(txt){let rs=null;const tt=String(txt).trim();
  if(tt[0]==="{"||tt[0]==="["){try{const j=JSON.parse(tt);rs=Array.isArray(j)?j:(j&&(j.records||j.Data))}catch(e){logErr("Importação","JSON inválido no arquivo/texto do Google Health");return null}}else rs=csvRows(tt);
@@ -683,13 +691,13 @@ function gParse(txt){let rs=null;const tt=String(txt).trim();
  rs.forEach(r=>{if(!r||typeof r.date!=="string"||!/^\d{4}-\d{2}-\d{2}/.test(r.date))return;const o={d:r.date.slice(0,10)};
   const st=q(r.steps);if(st!==null&&st>=0)o.st=Math.round(st);
   const sl=q(r.sleep_minutes);if(sl!==null&&sl>0&&sl<1440)o.s=Math.round(sl/60*100)/100;
-  const km=q(r.distance_km);if(km!==null)o.km=km;const kc=q(r.active_calories);if(kc!==null)o.kc=kc;const hr=q(r.avg_hr);if(hr!==null)o.fc=hr;
+  const km=q(r.distance_km);if(km!==null)o.km=km;const kc=q(r.active_calories);if(kc!==null)o.kc=Math.round(kc);const hr=q(r.avg_hr);if(hr!==null)o.fc=hr;
   if(r.workout&&typeof r.workout==="object"){const w=r.workout,t=[String(w.type||"treino").slice(0,30)],du=q(w.duration_min);if(du!==null)t.push(du+" min");if(w.pace)t.push("ritmo "+String(w.pace).slice(0,10));o.tr=t.join(" · ")}
   if(Object.keys(o).length>1){o._iv=r.iv;out.push(o)}});
  const g={};out.forEach(o=>{const p=g[o.d];if(!p){g[o.d]=o;return}const sum=o._iv;["st","km","kc"].forEach(k=>{if(o[k]!=null)p[k]=p[k]!=null?(sum?p[k]+o[k]:Math.max(p[k],o[k])):o[k]});["s","fc","tr"].forEach(k=>{if(o[k]!=null)p[k]=o[k]})});
  return Object.values(g).map(o=>{delete o._iv;return o})}
 function gShow(txt){const m=document.getElementById("gmsg"),b=document.getElementById("gsave"),out=gParse(txt);
- if(!out||!out.length){GP=[];b.hidden=true;m.textContent="Não achei dias válidos. Preciso de uma coluna de data e de passos ou sono.";logErr("Importação","Arquivo/texto sem colunas válidas de data, passos ou sono");return}
+ if(!out||!out.length){GP=[];b.hidden=true;m.textContent="Não achei dias válidos. Preciso de uma coluna de data e de passos, sono ou calorias.";logErr("Importação","Arquivo/texto sem colunas válidas");return}
  out.sort((a,c)=>a.d<c.d?-1:1);GP=out;const f=s=>s.split("-").reverse().join("/");
  m.textContent="Li "+out.length+" dia(s), de "+f(out[0].d)+" a "+f(out[out.length-1].d)+".";
  b.textContent="Salvar "+out.length+" dia(s)";b.hidden=false}
@@ -707,8 +715,12 @@ function rR(){
 
 const numv=id=>{const v=parseFloat(document.getElementById(id).value);return isFinite(v)?v:null};
 function addW(d,w){let e=C.log.find(x=>x.d===d);if(!e){e={d};C.log.push(e)}e.w=e.w||[];
- if(e.w.some(z=>(z.h||"")===(w.h||"")&&z.min===w.min&&z.t===w.t))return false;
- e.w.push(w);e.tm=e.w.reduce((s,z)=>s+(z.min||0),0);const kk=e.w.reduce((s,z)=>s+(z.kc||0),0);if(kk>0)e.tk=kk;return true}
+ const idx=e.w.findIndex(z=>(z.h||"")===(w.h||"")&&z.min===w.min&&z.t===w.t);
+ if(idx>=0){
+  if(w.kc!=null&&e.w[idx].kc==null){e.w[idx].kc=w.kc;const kk=e.w.reduce((s,z)=>s+(z.kc||0),0);if(kk>0){e.tk=kk;if(!e.kc||e.kc<kk)e.kc=kk}return true}
+  return false;
+ }
+ e.w.push(w);e.tm=e.w.reduce((s,z)=>s+(z.min||0),0);const kk=e.w.reduce((s,z)=>s+(z.kc||0),0);if(kk>0){e.tk=kk;if(!e.kc||e.kc<kk)e.kc=kk}return true}
 function parseW(t){const out=[];String(t).split(/\r?\n/).forEach(l=>{const p=l.split("|").map(s=>s.trim());if(p.length<3)return;const d=p[0];if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return;
   const du=p[2].match(/^(\d+):(\d{2})(?::(\d{2}))?$/);let mn=null;
   if(du)mn=du[3]!=null?Math.round(+du[1]*60+ +du[2]+ +du[3]/60):Math.round(+du[1]+ +du[2]/60);else{const v=parseFloat(p[2].replace(",","."));if(isFinite(v))mn=Math.round(v)}
@@ -729,7 +741,7 @@ function bkRestore(t){const m=document.getElementById("bkm");let j=null;try{j=JS
 async function dlCsv(){
  const m=document.getElementById("csvm");
  const L=[...C.log].sort((a,b)=>a.d<b.d?-1:1);
- const rows=["data,peso_kg,gordura_pct,musculo_kg,sono_h,passos"].concat(L.map(x=>[x.d,x.p,x.g,x.m,x.s,x.st].map(v=>v==null?"":v).join(",")));
+ const rows=["data,peso_kg,gordura_pct,musculo_kg,sono_h,passos,gasto_ativo_kcal"].concat(L.map(x=>[x.d,x.p,x.g,x.m,x.s,x.st,x.kc].map(v=>v==null?"":v).join(",")));
  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+rows.join("\n")],{type:"text/csv"}));a.download="rotina-fit-corpo.csv";a.click();m.textContent="Planilha CSV baixada."}
  catch(e){m.textContent="Não consegui baixar o arquivo.";logErr("CSV","Falha ao gerar download da planilha CSV")}}
 
@@ -782,7 +794,7 @@ function sparkSvg(vals,color){
  return'<svg class="spark" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none"><polyline fill="none" stroke="'+color+'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="'+pts+'"/></svg>';
 }
 
-// ===== RENDER ABA 0: HOJE (PAINEL EXECUTIVO + BENTO & ANÉIS) =====
+// ===== RENDER ABA 0: HOJE (PAINEL EXECUTIVO + COMPARATIVO CALÓRICO + BENTO) =====
 function rH(){
  const heroEl=document.getElementById("exec-hero");
  const bentoEl=document.getElementById("bento0");
@@ -809,6 +821,10 @@ function rH(){
  const Ls=[...C.log].sort((a,b)=>a.d<b.d?-1:1);
  const lp=[...Ls].reverse().find(x=>x.p!=null);
  const st=e.st||0;
+ const burned=e.kc!=null?Math.round(e.kc):(e.tk!=null?Math.round(e.tk):0);
+ const netKcal=eat-burned;
+ const netStr=(netKcal>0?"+":"")+nfmt(netKcal)+" kcal";
+
  const hm=h=>{const m=Math.round(h*60);return Math.floor(m/60)+"h "+String(m%60).padStart(2,"0")+"m"};
  const imc=(I.a&&lp)?lp.p/((I.a/100)*(I.a/100)):null;
  const wl=Math.round((S.water||0)*2)/10;
@@ -839,9 +855,9 @@ function rH(){
        <div class="dc"><b>${nfmt(eat)}</b><span>de ${nfmt(plan)} kcal</span></div>
      </div>
      <div class="exec-metrics">
-       <div class="em-row"><span>Restante hoje</span><strong>${nfmt(leftKcal)} <small>kcal</small></strong></div>
+       <div class="em-row"><span>Faltam do plano</span><strong>${nfmt(leftKcal)} <small>kcal</small></strong></div>
+       <div class="em-row"><span>Gasto ativo (Health)</span><strong>${burned?nfmt(burned)+" kcal":"--"}</strong></div>
        <div class="em-row"><span>Proteína</span><strong>${ep}g <small>/ ${pp}g</small></strong></div>
-       <div class="em-row"><span>Treino hoje</span><strong>${e.tm||0} min <small>${e.tk?"· "+nfmt(e.tk)+" kcal":""}</small></strong></div>
      </div>
    </div>
  </div>`;
@@ -849,11 +865,35 @@ function rH(){
  const stSpark=Ls.filter(x=>x.st!=null).slice(-7).map(x=>x.st);
  const slSpark=Ls.filter(x=>x.s!=null).slice(-7).map(x=>x.s);
  const pSpark=Ls.filter(x=>x.p!=null).slice(-7).map(x=>x.p);
+ const kcSpark=Ls.filter(x=>x.kc!=null).slice(-7).map(x=>x.kc);
 
  let proxPes="--";
  for(let i=0;i<8;i++){const dt=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i),wd=dt.getDay(),en=C.log.find(x=>x.d===ymd(dt));if((wd===W.a||wd===W.b)&&!(en&&en.p!=null)){proxPes=i===0?"Hoje":nm[wd]+" "+String(dt.getDate()).padStart(2,"0")+"/"+String(dt.getMonth()+1).padStart(2,"0");break}}
 
+ const ratioPct=(eat+burned)>0?Math.min(100,Math.round(eat/(eat+burned)*100)):50;
+
  bentoEl.innerHTML=`
+   <div class="bento a-card full" data-go="3">
+     <div class="b-head">
+       <span>Balanço Calórico · Google Health</span>
+       <span class="b-ico">🔥</span>
+     </div>
+     <div class="cal-cmp">
+       <div>
+         <span>Consumido</span>
+         <b style="color:var(--g)">${nfmt(eat)} kcal</b>
+       </div>
+       <div>
+         <span>Gasto ativo</span>
+         <b style="color:var(--amb)">${burned?nfmt(burned)+" kcal":"--"}</b>
+       </div>
+       <div>
+         <span>Saldo (Cons − Gasto)</span>
+         <b style="color:${burned?(netKcal<=0?'var(--g)':'var(--r)'):'var(--ink)'}">${burned?netStr:"--"}</b>
+       </div>
+     </div>
+     ${burned?`<div class="b-bar" style="margin-top:10px;background:var(--ambl)"><i style="width:${ratioPct}%;background:var(--g)"></i></div>`:`<div class="b-sub" style="margin-top:8px"><span>Sincronize o Google Health na aba Corpo para atualizar o gasto ativo</span></div>`}
+   </div>
    <div class="bento w-card water-fill" style="--wp:${wPct}%" data-go="1">
      <div class="b-head"><span>Hidratação</span><span class="b-ico">💧</span></div>
      <div>
@@ -908,6 +948,7 @@ function rH(){
  const ds=Object.keys(by).sort().reverse().slice(0,7),yd=ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()-1));let n=0,h="";
  ds.forEach(d=>{if(n>=25)return;const x=by[d][0];const cards=[];
   (x.w||[]).slice().sort((a,b)=>(b.h||"")>(a.h||"")?1:-1).forEach(w=>cards.push(["🏃","Treino · "+esc(w.t),w.min+" min",[w.h,w.kc!=null?nfmt(w.kc)+" kcal":"",w.km!=null?fmt(w.km)+" km":""].filter(Boolean).join(" · ")]));
+  if(x.kc!=null)cards.push(["🔥","Gasto ativo (Google Health)",nfmt(x.kc)+" kcal","Calorias queimadas em atividades"]);
   if(x.p!=null)cards.push(["⚖️",x.ini?"Peso inicial":"Peso registrado",fmt(x.p)+" kg",x.g!=null?"Gordura "+fmt(x.g)+"%":""]);
   if(x.s!=null)cards.push(["🌙","Sono registrado",hm(x.s),""]);
   if(x.st!=null)cards.push(["👟","Passos do dia",nfmt(x.st),""]);
@@ -924,11 +965,11 @@ document.addEventListener("click",e=>{
  if(t.id==="sheet"){if(e.target===t)closeSheet();return}
  if(t.id==="bedt"){goView("1");return}
  if(t.id==="breg"){const td=ymd(new Date()),x=C.log.find(y=>y.d===td)||{},v=k=>x[k]!=null?' value="'+x[k]+'"':'';
-  openSheet('<h2 style="margin:0 0 10px;font-size:18px">Registrar hoje</h2><div class="ar"><input id="rp" type="number" step="any" inputmode="decimal" placeholder="Peso (kg)"'+v("p")+'><input id="rg2" type="number" step="any" inputmode="decimal" placeholder="Gordura (%)"'+v("g")+'></div><div class="ar"><input id="rs" type="number" step="any" inputmode="decimal" placeholder="Sono (h)"'+v("s")+'><input id="rst" type="number" inputmode="numeric" placeholder="Passos"'+v("st")+'></div><p class="sub" style="margin:12px 0 0">Treino (opcional)</p><div class="ar"><input id="rwt" placeholder="Tipo (ex.: Musculação)"></div><div class="ar"><input id="rwm" type="number" inputmode="numeric" placeholder="Minutos"><input id="rwk" type="number" inputmode="numeric" placeholder="Kcal"></div><div style="display:flex;gap:8px;margin-top:14px"><button class="all" id="rsave" style="margin:0">Salvar</button><button class="all" id="rcancel" style="margin:0;background:var(--tg);color:var(--ink)">Cancelar</button></div>');return}
+  openSheet('<h2 style="margin:0 0 10px;font-size:18px">Registrar hoje</h2><div class="ar"><input id="rp" type="number" step="any" inputmode="decimal" placeholder="Peso (kg)"'+v("p")+'><input id="rg2" type="number" step="any" inputmode="decimal" placeholder="Gordura (%)"'+v("g")+'></div><div class="ar"><input id="rs" type="number" step="any" inputmode="decimal" placeholder="Sono (h)"'+v("s")+'><input id="rst" type="number" inputmode="numeric" placeholder="Passos"'+v("st")+'></div><div class="ar"><input id="rkc" type="number" inputmode="numeric" placeholder="Gasto ativo do dia (kcal)"'+v("kc")+'></div><p class="sub" style="margin:12px 0 0">Treino (opcional)</p><div class="ar"><input id="rwt" placeholder="Tipo (ex.: Musculação)"></div><div class="ar"><input id="rwm" type="number" inputmode="numeric" placeholder="Minutos"><input id="rwk" type="number" inputmode="numeric" placeholder="Kcal"></div><div style="display:flex;gap:8px;margin-top:14px"><button class="all" id="rsave" style="margin:0">Salvar</button><button class="all" id="rcancel" style="margin:0;background:var(--tg);color:var(--ink)">Cancelar</button></div>');return}
  if(t.id==="rcancel"||t.id==="icancel"){closeSheet();return}
  if(t.id==="rsave"){const td=ymd(new Date());let x=C.log.find(y=>y.d===td);if(!x){x={d:td};C.log.push(x)}
-  const p=numv("rp"),g=numv("rg2"),s=numv("rs"),st=numv("rst");
-  if(p!==null&&p>0&&p<400)x.p=p;if(g!==null&&g>0&&g<80)x.g=g;if(s!==null&&s>0&&s<=24)x.s=s;if(st!==null&&st>=0)x.st=Math.round(st);
+  const p=numv("rp"),g=numv("rg2"),s=numv("rs"),st=numv("rst"),kc=numv("rkc");
+  if(p!==null&&p>0&&p<400)x.p=p;if(g!==null&&g>0&&g<80)x.g=g;if(s!==null&&s>0&&s<=24)x.s=s;if(st!==null&&st>=0)x.st=Math.round(st);if(kc!==null&&kc>=0)x.kc=Math.round(kc);
   const tp=document.getElementById("rwt").value.replace(/[<>&"'`]/g,"").trim().slice(0,40),mn=numv("rwm");if(tp&&mn!==null&&mn>0)addW(td,{t:tp,min:Math.round(mn),kc:numv("rwk"),km:null,h:""});
   saveC();rC();closeSheet();return}
  if(t.id==="bini"){if(AT)return;openSheet('<h2 style="margin:0 0 10px;font-size:18px">Iniciar treino</h2><div class="ar"><input id="it" value="Musculação" placeholder="Tipo de treino"></div><div style="display:flex;gap:8px;margin-top:14px"><button class="all" id="istart" style="margin:0">Iniciar</button><button class="all" id="icancel" style="margin:0;background:var(--tg);color:var(--ink)">Cancelar</button></div>');return}
@@ -937,20 +978,21 @@ document.addEventListener("click",e=>{
 setInterval(()=>{const el=document.getElementById("tmr");if(el&&AT){const s=Math.floor((Date.now()-AT.s)/1000);el.textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}},1000);
 rH();
 
-// ===== Google Health (Fluxo Permissão de App + Sono Corrigido) =====
-const DEFAULT_GH_ID = "";
+// ===== Google Health (Passos, Sono, Peso, Gordura, Calorias Ativas e Treinos) =====
+const DEFAULT_GH_ID = "249868442004-h91618ji4pa391lve28k5kc9666l2as4.apps.googleusercontent.com";
 
 const GH_SCOPES=["activity_and_fitness","health_metrics_and_measurements","sleep","nutrition"].map(s=>"https://www.googleapis.com/auth/googlehealth."+s+".readonly").join(" ");
 let GH={id:DEFAULT_GH_ID,linked:false,last:"",tok:null,exp:0,gis:null};
 try{
-  const savedId=localStorage.getItem("plano:ghid");
-  if(savedId)GH.id=savedId;
+  const savedId=(localStorage.getItem("plano:ghid")||"").trim();
+  GH.id=savedId||DEFAULT_GH_ID;
   GH.linked=localStorage.getItem("plano:ghlinked")==="1";
   GH.last=localStorage.getItem("plano:ghlast")||"";
-}catch(e){}
+}catch(e){GH.id=DEFAULT_GH_ID}
 
 function updateGhUi(){
- const cleanId=(GH.id||"").trim();
+ const cleanId=(GH.id||"").trim()||DEFAULT_GH_ID;
+ GH.id=cleanId;
  const hasId=cleanId.length>15&&cleanId.includes(".apps.googleusercontent.com");
  const connected=hasId&&GH.linked;
  const lastTxt=document.getElementById("ghlast");
@@ -983,7 +1025,7 @@ function updateGhUi(){
  if(btnMain)btnMain.textContent=connected?"🔄 Sincronizar agora":"Conectar com Google Health";
  if(btnDisc)btnDisc.hidden=!connected;
  if(stMain)stMain.textContent=connected
-  ?"Permissão ativa. Seus dados de passos, sono, peso e treinos são sincronizados direto da sua conta Google."
+  ?"Permissão ativa. Seus dados de passos, sono, peso, calorias gastas e treinos são sincronizados direto da sua conta Google."
   :(hasId?"ID do cliente salvo neste aparelho! Toque no botão abaixo para abrir a tela de permissão do Google.":"Cole o ID do cliente abaixo e depois toque em Conectar com Google Health.");
 }
 
@@ -1047,7 +1089,7 @@ async function ghSync(msgEl){
  m.textContent="Sincronizando últimos 14 dias...";
  const now=new Date(),from=new Date(now.getFullYear(),now.getMonth(),now.getDate()-13),tom=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1),fd=ymd(from);
  const dd=d=>({year:d.getFullYear(),month:d.getMonth()+1,day:d.getDate()}),z={hours:0,minutes:0,seconds:0,nanos:0};
- const got={passos:0,sono:0,peso:0,gordura:0,treinos:0},errs=[];
+ const got={passos:0,calorias:0,sono:0,peso:0,gordura:0,treinos:0},errs=[];
  const ent=d=>{let e=C.log.find(x=>x.d===d);if(!e){e={d};C.log.push(e)}return e};
  const part=async(nm,fn)=>{try{await fn()}catch(e){
   const msg=(e instanceof TypeError)?"sem acesso à API (rede ou CORS)":(e.message||e.code||"erro");
@@ -1059,7 +1101,23 @@ async function ghSync(msgEl){
  await part("passos",async()=>{const r=await ghApi("dataTypes/steps/dataPoints:dailyRollUp",{method:"POST",body:{range:{start:{date:dd(from),time:z},end:{date:dd(tom),time:z}},windowSizeDays:1}});
   (r.rollupDataPoints||[]).forEach(p=>{const c=p.civilStartTime&&p.civilStartTime.date;if(!c)return;const n=Number(p.steps&&p.steps.countSum);if(isFinite(n)&&n>0){ent(c.year+"-"+String(c.month).padStart(2,"0")+"-"+String(c.day).padStart(2,"0")).st=n;got.passos++}})});
 
- // 2. Sono
+ // 2. Calorias ativas gastas (dailyRollUp)
+ await part("calorias",async()=>{
+  const r=await ghApi("dataTypes/active-calories-burned/dataPoints:dailyRollUp",{method:"POST",body:{range:{start:{date:dd(from),time:z},end:{date:dd(tom),time:z}},windowSizeDays:1}});
+  (r.rollupDataPoints||[]).forEach(p=>{
+   const c=p.civilStartTime&&p.civilStartTime.date;if(!c)return;
+   const obj=p.activeCaloriesBurned||p.caloriesBurned||{};
+   let kcal=Number(obj.kcalSum||obj.caloriesSum||obj.energySum);
+   if(!(kcal>0)&&Number(obj.joulesSum)>0)kcal=Number(obj.joulesSum)/4184;
+   if(isFinite(kcal)&&kcal>0){
+    const d=c.year+"-"+String(c.month).padStart(2,"0")+"-"+String(c.day).padStart(2,"0");
+    ent(d).kc=Math.round(kcal);
+    got.calorias++;
+   }
+  });
+ });
+
+ // 3. Sono
  await part("sono",async()=>{
   const q=encodeURIComponent('sleep.interval.civil_end_time >= "'+fd+'T00:00:00"');
   let r;
@@ -1088,16 +1146,25 @@ async function ghSync(msgEl){
   for(const d in tot){ent(d).s=Math.round(tot[d]/60*100)/100;got.sono++}
  });
 
- // 3. Peso e Gordura
+ // 4. Peso e Gordura
  const sample=async(nm,type,field,pick)=>part(nm,async()=>{const q=encodeURIComponent(field+'.sample_time.physical_time >= "'+fd+'T00:00:00Z"');const r=await ghApi("dataTypes/"+type+"/dataPoints?filter="+q),by={};
   (r.dataPoints||[]).forEach(dp=>{const w=dp[field.replace(/_(\w)/g,(a,c)=>c.toUpperCase())];if(!w||!w.sampleTime)return;const v=pick(w);if(!isFinite(v))return;const t=w.sampleTime.physicalTime,d=ghOff(t,w.sampleTime.utcOffset).slice(0,10);if(!by[d]||t>by[d].t)by[d]={t,v}});
   for(const d in by){const e=ent(d);if(type==="weight"){e.p=Math.round(by[d].v*100)/100;got.peso++}else{e.g=Math.round(by[d].v*10)/10;got.gordura++}}});
  await sample("peso","weight","weight",w=>Number(w.weightGrams)/1000);
  await sample("gordura","body-fat","body_fat",w=>Number(w.percentage));
 
- // 4. Treinos
+ // 5. Treinos (com calorias do exercício quando disponíveis)
  await part("treinos",async()=>{const q=encodeURIComponent('exercise.interval.civil_start_time >= "'+fd+'T00:00:00"');const r=await ghApi("dataTypes/exercise/dataPoints:reconcile?filter="+q);
-  (r.dataPoints||[]).forEach(dp=>{const x=dp.exercise;if(!x||!x.interval)return;const it=x.interval,mn=Math.round((new Date(it.endTime)-new Date(it.startTime))/60000);if(!(mn>0))return;const loc=ghOff(it.startTime,it.startUtcOffset);if(addW(loc.slice(0,10),{t:ghExName(x.exerciseType),min:mn,kc:null,km:null,h:loc.slice(11,16)}))got.treinos++})});
+  (r.dataPoints||[]).forEach(dp=>{
+   const x=dp.exercise;if(!x||!x.interval)return;
+   const it=x.interval,mn=Math.round((new Date(it.endTime)-new Date(it.startTime))/60000);if(!(mn>0))return;
+   const loc=ghOff(it.startTime,it.startUtcOffset);
+   const ms=x.metricsSummary||{};
+   let exKc=Number(ms.activeCaloriesBurned||ms.caloriesBurned||x.activeCaloriesBurned||x.caloriesBurned);
+   if(!(exKc>0)&&Number(ms.joulesBurned)>0)exKc=Number(ms.joulesBurned)/4184;
+   const kcVal=(isFinite(exKc)&&exKc>0)?Math.round(exKc):null;
+   if(addW(loc.slice(0,10),{t:ghExName(x.exerciseType),min:mn,kc:kcVal,km:null,h:loc.slice(11,16)}))got.treinos++;
+  })});
 
  const dtNow=new Date();
  GH.last=dtNow.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+" às "+dtNow.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
