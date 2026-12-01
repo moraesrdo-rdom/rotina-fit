@@ -2,9 +2,14 @@
 <html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Rotina Fit · v2.2.1</title>
+  <meta name="a" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <!-- CHANGELOG v2.2.2:
+       - Versionamento sincronizado entre index.html e sw.js (v2.2.2).
+       - Adicionado registro de alterações (changelog) no cabeçalho dos arquivos.
+       - Mantida integração com Google Fit / Health API, logs de erro, período de treino (Manhã 05h / Tarde 18h) e ficha Dra. Daiane Aquino. -->
+  <title>Rotina Fit · v2.2.2</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -50,7 +55,7 @@
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="font-display font-bold text-base tracking-tight text-white leading-none">Rotina Fit</h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">v2.2.1</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">v2.2.2</span>
           </div>
           <p id="headerDateLabel" class="text-[11px] text-slate-400 mt-0.5">Rodrigo · Plano Definição</p>
         </div>
@@ -1154,6 +1159,16 @@
     let expandedMealIds = {};
     let parsedImportDraft = null;
     let lastAlarmMinuteTriggered = '';
+    let googleAccessToken = '';
+    let googleTokenClient = null;
+
+    const GOOGLE_FIT_SCOPES = [
+      'https://www.googleapis.com/auth/fitness.activity.read',
+      'https://www.googleapis.com/auth/fitness.body.read',
+      'https://www.googleapis.com/auth/fitness.heart_rate.read',
+      'https://www.googleapis.com/auth/fitness.location.read',
+      'https://www.googleapis.com/auth/fitness.sleep.read'
+    ].join(' ');
 
     function saveAppState() {
       try {
@@ -1599,19 +1614,200 @@
         return;
       }
       appState.healthApi.clientId = clientId;
-      appState.healthApi.connected = true;
-      appState.healthApi.lastSync = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-      logHealthEvent(`Client ID salvo e sessão sincronizada (${appState.healthApi.lastSync}).`, false);
       saveAppState();
-      showToast('Google Health conectado & sincronizado!');
+
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        logHealthEvent('Biblioteca Google Identity Services ainda não carregou ou foi bloqueada.', true);
+        saveAppState();
+        showToast('Aguarde 2s e tente novamente');
+        return;
+      }
+
+      try {
+        googleTokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: GOOGLE_FIT_SCOPES,
+          callback: async (tokenResponse) => {
+            if (tokenResponse && tokenResponse.error) {
+              logHealthEvent(`Erro OAuth: ${tokenResponse.error} - ${tokenResponse.error_description || ''}`, true);
+              saveAppState();
+              showToast('Falha na autorização Google');
+              return;
+            }
+            googleAccessToken = tokenResponse.access_token;
+            appState.healthApi.connected = true;
+            logHealthEvent('Token OAuth obtido com sucesso. Buscando dados da Google Fit API...', false);
+            saveAppState();
+            await fetchGoogleFitData(googleAccessToken);
+          }
+        });
+        googleTokenClient.requestAccessToken({ prompt: 'consent' });
+      } catch (err) {
+        logHealthEvent(`Exceção ao iniciar OAuth: ${err.message}`, true);
+        saveAppState();
+        showToast('Erro ao iniciar login Google');
+      }
     }
 
     function disconnectGoogleHealth() {
       if (!appState.healthApi) return;
+      if (googleAccessToken && window.google && google.accounts && google.accounts.oauth2) {
+        try { google.accounts.oauth2.revoke(googleAccessToken, () => {}); } catch (e) {}
+      }
+      googleAccessToken = '';
       appState.healthApi.connected = false;
       logHealthEvent('Conta desconectada manualmente pelo usuário.', false);
       saveAppState();
       showToast('Conta Google Health desconectada');
+    }
+
+    async function fetchGoogleFitData(token) {
+      const now = new Date();
+      const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0).getTime();
+      const sevenDaysAgo = startOfDay - (6 * 24 * 60 * 60 * 1000);
+      const thirtyDaysAgo = startOfDay - (30 * 24 * 60 * 60 * 1000);
+      const endTimeMillis = now.getTime();
+
+      const headers = {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      };
+
+      const aggEndpoint = 'https://www.googleapis.com/fitness/v1/users/me/dataset:aggregate';
+
+      try {
+        // 1. Passos e Distância de Hoje
+        const todayRes = await fetch(aggEndpoint, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            aggregateBy: [
+              { dataTypeName: 'com.google.step_count.delta' },
+              { dataTypeName: 'com.google.distance.delta' }
+            ],
+            bucketByTime: { durationMillis: 86400000 },
+            startTimeMillis: startOfDay,
+            endTimeMillis
+          })
+        });
+
+        if (!todayRes.ok) {
+          const errBody = await todayRes.text();
+          throw new Error(`HTTP ${todayRes.status}: ${errBody.slice(0, 140)}`);
+        }
+
+        const todayJson = await todayRes.json();
+        let steps = 0;
+        let distMeters = 0;
+        (todayJson.bucket || []).forEach(b => {
+          (b.dataset || []).forEach(ds => {
+            (ds.point || []).forEach(pt => {
+              if (ds.dataSourceId.includes('step_count')) {
+                steps += (pt.value && pt.value[0] && pt.value[0].intVal) || 0;
+              } else if (ds.dataSourceId.includes('distance')) {
+                distMeters += (pt.value && pt.value[0] && pt.value[0].fpVal) || 0;
+              }
+            });
+          });
+        });
+
+        // 2. Frequência Cardíaca (últimas 24h)
+        let hrAvg = appState.healthApi.metrics.heartRate || 0;
+        const hrRes = await fetch(aggEndpoint, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            aggregateBy: [{ dataTypeName: 'com.google.heart_rate.bpm' }],
+            bucketByTime: { durationMillis: 86400000 },
+            startTimeMillis: endTimeMillis - 86400000,
+            endTimeMillis
+          })
+        });
+        if (hrRes.ok) {
+          const hrJson = await hrRes.json();
+          const pts = [];
+          (hrJson.bucket || []).forEach(b => (b.dataset || []).forEach(ds => (ds.point || []).forEach(pt => {
+            if (pt.value && pt.value[0] && pt.value[0].fpVal) pts.push(pt.value[0].fpVal);
+          })));
+          if (pts.length > 0) {
+            hrAvg = Math.round(pts.reduce((a, b) => a + b, 0) / pts.length);
+          }
+        }
+
+        // 3. Sono (últimas 24h)
+        let sleepFormatted = appState.healthApi.metrics.sleep || '00:00';
+        const sleepRes = await fetch(`https://www.googleapis.com/fitness/v1/users/me/sessions?startTime=${new Date(endTimeMillis - 86400000).toISOString()}&endTime=${now.toISOString()}&activityType=72`, {
+          headers
+        });
+        if (sleepRes.ok) {
+          const sleepJson = await sleepRes.json();
+          let sleepMs = 0;
+          (sleepJson.session || []).forEach(s => {
+            sleepMs += Math.max(0, Number(s.endTimeMillis) - Number(s.startTimeMillis));
+          });
+          if (sleepMs > 0) {
+            const totalMins = Math.round(sleepMs / 60000);
+            const sh = String(Math.floor(totalMins / 60)).padStart(2, '0');
+            const sm = String(totalMins % 60).padStart(2, '0');
+            sleepFormatted = `${sh}:${sm}`;
+          }
+        }
+
+        // 4. Dias com exercício nos últimos 7 dias
+        let activeDaysCount = appState.healthApi.metrics.activeDays || 0;
+        const actRes = await fetch(`https://www.googleapis.com/fitness/v1/users/me/sessions?startTime=${new Date(sevenDaysAgo).toISOString()}&endTime=${now.toISOString()}`, {
+          headers
+        });
+        if (actRes.ok) {
+          const actJson = await actRes.json();
+          const uniqueDays = new Set();
+          (actJson.session || []).forEach(s => {
+            if (Number(s.activityType) !== 72) {
+              const d = new Date(Number(s.startTimeMillis)).toISOString().slice(0, 10);
+              uniqueDays.add(d);
+            }
+          });
+          activeDaysCount = uniqueDays.size;
+        }
+
+        // 5. Último Peso registrado (últimos 30 dias)
+        let latestWeightKg = appState.healthApi.metrics.weightKg || 77.6;
+        const wRes = await fetch(aggEndpoint, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            aggregateBy: [{ dataTypeName: 'com.google.weight' }],
+            bucketByTime: { durationMillis: 86400000 },
+            startTimeMillis: thirtyDaysAgo,
+            endTimeMillis
+          })
+        });
+        if (wRes.ok) {
+          const wJson = await wRes.json();
+          (wJson.bucket || []).forEach(b => (b.dataset || []).forEach(ds => (ds.point || []).forEach(pt => {
+            if (pt.value && pt.value[0] && pt.value[0].fpVal) {
+              latestWeightKg = Math.round(pt.value[0].fpVal * 10) / 10;
+            }
+          })));
+        }
+
+        appState.healthApi.metrics = {
+          steps,
+          sleep: sleepFormatted,
+          heartRate: hrAvg,
+          distanceKm: Math.round((distMeters / 1000) * 10) / 10,
+          activeDays: activeDaysCount,
+          weightKg: latestWeightKg
+        };
+        appState.healthApi.lastSync = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        logHealthEvent(`Sincronização concluída: ${steps} passos, ${(distMeters / 1000).toFixed(1)} km, peso ${latestWeightKg} kg.`, false);
+        saveAppState();
+        showToast('Dados reais da Google Fit API atualizados!');
+      } catch (err) {
+        logHealthEvent(`Erro ao ler Google Fit API: ${err.message}`, true);
+        saveAppState();
+        showToast('Erro na API — veja o log nos Ajustes');
+      }
     }
 
     function copyHealthLogs() {
@@ -1658,8 +1854,7 @@
       saveAppState();
       showToast('Métricas Google Health atualizadas!');
     }
-
-    function syncGoogleHealthNow() {
+    async function syncGoogleHealthNow() {
       if (!appState.healthApi || !appState.healthApi.clientId) {
         logHealthEvent('Sincronização solicitada sem Client ID configurado.', true);
         saveAppState();
@@ -1667,11 +1862,12 @@
         showToast('Configure o Client ID do Google Health');
         return;
       }
-      appState.healthApi.connected = true;
-      appState.healthApi.lastSync = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-      logHealthEvent(`Sincronização executada (${appState.healthApi.lastSync}).`, false);
-      saveAppState();
-      showToast('Google Health sincronizado!');
+      if (!googleAccessToken) {
+        openSettingsModal('health');
+        connectGoogleHealth();
+        return;
+      }
+      await fetchGoogleFitData(googleAccessToken);
     }
 
     function handleDietFileUpload(e) {
