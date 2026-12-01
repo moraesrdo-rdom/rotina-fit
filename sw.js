@@ -1,8 +1,10 @@
-// CHANGELOG v2.2.8:
-// - Atualização do cache para 'rotina-fit-v2.2.8' com Client ID OAuth embutido e botão direto de 1 toque.
+
+// CHANGELOG v2.2.9:
+// - Atualização do cache para 'rotina-fit-v2.2.9' com todas as correções de debug do fluxo OAuth2 e Google Fit API.
+// - Removidas cercas markdown literais do início/fim do arquivo.
 // - Limpeza automática dos caches anteriores no evento activate.
 
-const CACHE = 'rotina-fit-v2.2.8';
+const CACHE = 'rotina-fit-v2.2.9';
 
 // Arquivos essenciais do aplicativo para funcionamento offline (App Shell)
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
@@ -16,7 +18,7 @@ self.addEventListener("install", e => {
   );
 });
 
-// Evento de ativação: remove todos os caches antigos que não correspondem à versão v2.2.8
+// Evento de ativação: remove todos os caches antigos que não correspondem à versão v2.2.9
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
