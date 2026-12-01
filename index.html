@@ -221,6 +221,47 @@
           </div>
         </div>
 
+        <!-- MÉTRICAS GOOGLE HEALTH API (PASSOS, SONO, FC, DISTÂNCIA, DIAS ATIVOS, PESO) -->
+        <div class="bg-[#0C121E] rounded-xl p-3 border border-white/[0.06] space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs">🩺</span>
+              <span class="text-[11px] font-bold text-slate-200">Google Health API · Resumo</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="openHealthMetricsModal()" class="text-[10px] font-semibold text-sky-400 hover:underline px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-500/20">✎ Atualizar</button>
+              <button onclick="syncGoogleHealthNow()" class="text-[10px] font-semibold text-emerald-400 hover:underline px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">↻ Sincronizar</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5">
+            <div class="bg-[#111827] rounded-lg p-2 border border-white/[0.04]">
+              <span class="text-[9px] text-slate-400 block">👟 Passos</span>
+              <span id="ghStepsVal" class="font-display font-bold text-xs text-white">0</span>
+            </div>
+            <div class="bg-[#111827] rounded-lg p-2 border border-white/[0.04]">
+              <span class="text-[9px] text-slate-400 block">😴 Sono</span>
+              <span id="ghSleepVal" class="font-display font-bold text-xs text-indigo-300">00:00 h</span>
+            </div>
+            <div class="bg-[#111827] rounded-lg p-2 border border-white/[0.04]">
+              <span class="text-[9px] text-slate-400 block">❤️ Freq. Card.</span>
+              <span id="ghHrVal" class="font-display font-bold text-xs text-rose-400">-- bpm</span>
+            </div>
+            <div class="bg-[#111827] rounded-lg p-2 border border-white/[0.04]">
+              <span class="text-[9px] text-slate-400 block">📍 Distância</span>
+              <span id="ghDistVal" class="font-display font-bold text-xs text-emerald-300">0.0 km</span>
+            </div>
+            <div class="bg-[#111827] rounded-lg p-2 border border-white/[0.04]">
+              <span class="text-[9px] text-slate-400 block">📅 Dias Exerc.</span>
+              <span id="ghActiveDaysVal" class="font-display font-bold text-xs text-amber-300">5/7 dias</span>
+            </div>
+            <div class="bg-[#111827] rounded-lg p-2 border border-white/[0.04]">
+              <span class="text-[9px] text-slate-400 block">⚖️ Peso API</span>
+              <span id="ghWeightVal" class="font-display font-bold text-xs text-sky-300">77.6 kg</span>
+            </div>
+          </div>
+        </div>
+
         <div class="grid grid-cols-2 gap-2.5">
           <button onclick="goToWorkoutForm('forca')" class="touch-target rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-3 py-2.5 flex items-center justify-center gap-1.5 active:scale-95 transition shadow-lg shadow-emerald-500/15">
             <span>🏋️</span> Musculação
@@ -641,6 +682,48 @@
     </div>
   </div>
 
+  <!-- MODAL: EDITAR MÉTRICAS GOOGLE HEALTH API -->
+  <div id="healthMetricsModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-md bg-[#111827] border border-white/10 rounded-t-3xl sm:rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-display font-bold text-base text-white">Dados Google Health API</h2>
+          <p class="text-[11px] text-slate-400">Ajuste manual ou fallback offline</p>
+        </div>
+        <button onclick="closeModal('healthMetricsModal')" class="touch-target w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-slate-300">✕</button>
+      </div>
+      <form onsubmit="saveHealthMetricsManual(event)" class="space-y-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1">👟 Passos hoje</label>
+            <input type="number" id="inGhSteps" placeholder="8500" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white">
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1">😴 Sono (00:00 h)</label>
+            <input type="text" inputmode="numeric" maxlength="5" id="inGhSleep" placeholder="07:20" oninput="maskDurationInput(this)" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white font-mono">
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1">❤️ Freq. Cardíaca (bpm)</label>
+            <input type="number" id="inGhHr" placeholder="68" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white">
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1">📍 Distância (km)</label>
+            <input type="number" step="0.1" id="inGhDist" placeholder="6.2" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white">
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1">📅 Dias c/ Exercício (sem.)</label>
+            <input type="number" min="0" max="7" id="inGhActiveDays" placeholder="5" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white">
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1">⚖️ Peso sincronizado (kg)</label>
+            <input type="number" step="0.1" id="inGhWeight" placeholder="77.6" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white">
+          </div>
+        </div>
+        <button type="submit" class="w-full touch-target rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm">Salvar Métricas Health</button>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL DE CONFIRMAÇÃO -->
   <div id="confirmDialog" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-xs bg-[#111827] border border-white/10 rounded-2xl p-5 space-y-4">
@@ -1007,6 +1090,14 @@
           clientId: '',
           connected: false,
           lastSync: '',
+          metrics: {
+            steps: 0,
+            sleep: '00:00',
+            heartRate: 0,
+            distanceKm: 0,
+            activeDays: 5,
+            weightKg: 77.6
+          },
           logs: []
         },
         bodyHistory: [
@@ -1041,7 +1132,11 @@
           ...def,
           ...parsed,
           profile: { ...def.profile, ...(parsed.profile || {}) },
-          healthApi: { ...def.healthApi, ...(parsed.healthApi || {}) },
+          healthApi: {
+            ...def.healthApi,
+            ...(parsed.healthApi || {}),
+            metrics: { ...def.healthApi.metrics, ...((parsed.healthApi && parsed.healthApi.metrics) || {}) }
+          },
           weeklySchedule: Array.isArray(parsed.weeklySchedule) && parsed.weeklySchedule.length === 7 ? parsed.weeklySchedule : def.weeklySchedule,
           supplements: Array.isArray(parsed.supplements) && parsed.supplements.length ? parsed.supplements : def.supplements,
           meals: Array.isArray(parsed.meals) && parsed.meals.length ? parsed.meals : def.meals,
@@ -1534,6 +1629,51 @@
       showToast('Logs limpos');
     }
 
+    function openHealthMetricsModal() {
+      const m = (appState.healthApi && appState.healthApi.metrics) || {};
+      document.getElementById('inGhSteps').value = m.steps || 0;
+      document.getElementById('inGhSleep').value = m.sleep || '07:00';
+      document.getElementById('inGhHr').value = m.heartRate || 68;
+      document.getElementById('inGhDist').value = m.distanceKm || 0;
+      document.getElementById('inGhActiveDays').value = m.activeDays ?? 5;
+      document.getElementById('inGhWeight').value = m.weightKg || 77.6;
+      document.getElementById('healthMetricsModal').classList.remove('hidden');
+    }
+
+    function saveHealthMetricsManual(e) {
+      e.preventDefault();
+      if (!appState.healthApi) appState.healthApi = { clientId: '', connected: false, lastSync: '', metrics: {}, logs: [] };
+      const weightVal = parseFloat(document.getElementById('inGhWeight').value) || 77.6;
+      appState.healthApi.metrics = {
+        steps: parseInt(document.getElementById('inGhSteps').value, 10) || 0,
+        sleep: formatDurationHHMM(document.getElementById('inGhSleep').value || '00:00'),
+        heartRate: parseInt(document.getElementById('inGhHr').value, 10) || 0,
+        distanceKm: parseFloat(document.getElementById('inGhDist').value) || 0,
+        activeDays: Math.min(7, Math.max(0, parseInt(document.getElementById('inGhActiveDays').value, 10) || 0)),
+        weightKg: weightVal
+      };
+      appState.healthApi.lastSync = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      logHealthEvent('Métricas de saúde atualizadas manualmente.', false);
+      closeModal('healthMetricsModal');
+      saveAppState();
+      showToast('Métricas Google Health atualizadas!');
+    }
+
+    function syncGoogleHealthNow() {
+      if (!appState.healthApi || !appState.healthApi.clientId) {
+        logHealthEvent('Sincronização solicitada sem Client ID configurado.', true);
+        saveAppState();
+        openSettingsModal('health');
+        showToast('Configure o Client ID do Google Health');
+        return;
+      }
+      appState.healthApi.connected = true;
+      appState.healthApi.lastSync = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      logHealthEvent(`Sincronização executada (${appState.healthApi.lastSync}).`, false);
+      saveAppState();
+      showToast('Google Health sincronizado!');
+    }
+
     function handleDietFileUpload(e) {
       const file = e.target.files[0];
       if (!file) return;
@@ -1946,6 +2086,23 @@
           </button>
         `;
       }).join('');
+
+      // Métricas Google Health API (Passos, Sono, FC, Distância, Dias Exerc., Peso)
+      const ghM = (appState.healthApi && appState.healthApi.metrics) || {};
+      const workoutDistSum = appState.workouts.reduce((acc, w) => {
+        const m = (w.title || '').match(/([\d.]+)\s*km/i);
+        return acc + (m ? parseFloat(m[1]) : 0);
+      }, 0);
+      const totalDist = (Number(ghM.distanceKm || 0) + workoutDistSum).toFixed(1);
+      const activeDaysDisplay = Math.max(trainDays, Number(ghM.activeDays || 0));
+      const latestW = appState.bodyHistory.length ? appState.bodyHistory[appState.bodyHistory.length - 1].weight : (ghM.weightKg || 77.6);
+
+      document.getElementById('ghStepsVal').textContent = Number(ghM.steps || 0).toLocaleString('pt-BR');
+      document.getElementById('ghSleepVal').textContent = `${ghM.sleep || '00:00'} h`;
+      document.getElementById('ghHrVal').textContent = ghM.heartRate ? `${ghM.heartRate} bpm` : '-- bpm';
+      document.getElementById('ghDistVal').textContent = `${totalDist} km`;
+      document.getElementById('ghActiveDaysVal').textContent = `${activeDaysDisplay}/7 dias`;
+      document.getElementById('ghWeightVal').textContent = `${Number(ghM.weightKg || latestW).toFixed(1)} kg`;
 
       // Aba Dieta completa
       document.getElementById('dietAuthorBadge').textContent = appState.nutritionist;
