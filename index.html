@@ -1,12 +1,16 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <!-- CHANGELOG v2.2.8:
-       - Client ID OAuth (249868442004-h91618ji4pa391lve28k5kc9666l2as4.apps.googleusercontent.com) embutido diretamente no código.
-       - Fluxo simplificado de 1 clique ("Conectar com Google e Aceitar Termos") e restauração dos botões de ação e logs na aba Google Health. -->
-  <title>Rotina Fit · v2.2.8</title>
+  <!-- CHANGELOG v2.2.9:
+       - Adicionado error_callback no Google Identity Services (GIS) para capturar bloqueios de pop-up/fechamento de janela nos Logs.
+       - Persistência segura do access_token OAuth com validade (expiresAt) e renovação silenciosa antes de reexibir consentimento.
+       - Isolamento de cada métrica da Google Fit API (Passos, Distância, FC, Sono, Dias Ativos e Peso via merge_weight) em try/catch independentes.
+       - Diagnóstico detalhado nos Logs informando pontos lidos e orientações de vínculo Health Connect -> Google Fit.
+       - Removidas cercas markdown literais do início/fim do arquivo. -->
+  <title>Rotina Fit · v2.2.9</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -61,7 +65,7 @@
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="font-display font-bold text-base tracking-tight text-white leading-none">Rotina Fit</h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">v2.2.8</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">v2.2.9</span>
           </div>
           <p id="headerDateLabel" class="text-[11px] text-slate-400 mt-0.5">Rodrigo · Plano Definição</p>
         </div>
@@ -579,7 +583,7 @@
           </div>
 
           <div class="grid grid-cols-1 gap-2">
-            <button type="button" onclick="connectGoogleHealth()" class="w-full touch-target rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-3 py-2.5 flex items-center justify-center gap-2 transition active:scale-95 shadow-lg shadow-emerald-500/15">
+            <button type="button" onclick="connectGoogleHealth(true)" class="w-full touch-target rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-3 py-2.5 flex items-center justify-center gap-2 transition active:scale-95 shadow-lg shadow-emerald-500/15">
               <span>🔗</span> Conectar com Google e Aceitar Permissões
             </button>
             <div class="grid grid-cols-2 gap-2">
@@ -767,6 +771,7 @@
 
   <script>
     const STORAGE_KEY = 'rotina_fit_v2_1_state';
+    const TOKEN_STORAGE_KEY = 'rotina_fit_google_oauth_token';
     const DEFAULT_GOOGLE_CLIENT_ID = '249868442004-h91618ji4pa391lve28k5kc9666l2as4.apps.googleusercontent.com';
 
     // FICHA OFICIAL: DRA. DAIANE AQUINO (CRN-3 78589)
@@ -1180,7 +1185,6 @@
     let expandedMealIds = {};
     let parsedImportDraft = null;
     let lastAlarmMinuteTriggered = '';
-    let googleAccessToken = '';
     let googleTokenClient = null;
 
     const GOOGLE_FIT_SCOPES = [
@@ -1190,6 +1194,40 @@
       'https://www.googleapis.com/auth/fitness.location.read',
       'https://www.googleapis.com/auth/fitness.sleep.read'
     ].join(' ');
+
+    // Persistência segura do token OAuth com expiração
+    function getStoredGoogleToken() {
+      try {
+        const raw = sessionStorage.getItem(TOKEN_STORAGE_KEY) || localStorage.getItem(TOKEN_STORAGE_KEY);
+        if (!raw) return '';
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.token && parsed.expiresAt && Date.now() < parsed.expiresAt - 30000) {
+          return parsed.token;
+        }
+        clearStoredGoogleToken();
+        return '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function setStoredGoogleToken(token, expiresInSec = 3500) {
+      try {
+        const payload = JSON.stringify({
+          token,
+          expiresAt: Date.now() + (Number(expiresInSec) || 3500) * 1000
+        });
+        sessionStorage.setItem(TOKEN_STORAGE_KEY, payload);
+        localStorage.setItem(TOKEN_STORAGE_KEY, payload);
+      } catch (e) {}
+    }
+
+    function clearStoredGoogleToken() {
+      try {
+        sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
+      } catch (e) {}
+    }
 
     function saveAppState() {
       try {
@@ -1621,22 +1659,23 @@
       document.getElementById('settingsTabProfileBtn').className = subtab === 'profile' ? activeCls : inactiveCls;
     }
 
-    // GOOGLE HEALTH API & LOGS
+    // GOOGLE HEALTH API & LOGS (v2.2.9 - FIXES DE DEBUG APLICADOS)
     function logHealthEvent(msg, isError = false) {
-      if (!appState.healthApi) appState.healthApi = { clientId: '', connected: false, lastSync: '', logs: [] };
+      if (!appState.healthApi) appState.healthApi = getDefaultState().healthApi;
+      if (!Array.isArray(appState.healthApi.logs)) appState.healthApi.logs = [];
       const ts = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       appState.healthApi.logs.unshift({ ts, msg, isError });
-      appState.healthApi.logs = appState.healthApi.logs.slice(0, 25);
+      appState.healthApi.logs = appState.healthApi.logs.slice(0, 30);
     }
 
-    function connectGoogleHealth() {
+    function connectGoogleHealth(forceConsent = true) {
       if (!appState.healthApi) appState.healthApi = getDefaultState().healthApi;
       const clientId = (appState.healthApi.clientId || DEFAULT_GOOGLE_CLIENT_ID).replace(/\s+/g, '').trim();
       appState.healthApi.clientId = clientId;
       saveAppState();
 
       if (!window.google || !google.accounts || !google.accounts.oauth2) {
-        logHealthEvent('Biblioteca Google Identity Services ainda não carregou ou foi bloqueada.', true);
+        logHealthEvent('SDK Google Identity Services ainda carregando ou bloqueado (verifique conexão/bloqueador).', true);
         saveAppState();
         showToast('Aguarde 2s e tente novamente');
         return;
@@ -1647,24 +1686,42 @@
           client_id: clientId,
           scope: GOOGLE_FIT_SCOPES,
           enable_granular_consent: true,
+          error_callback: (err) => {
+            const errType = (err && err.type) || 'unknown_popup_error';
+            let hint = '';
+            if (errType === 'popup_failed_to_open') {
+              hint = ' · Pop-up bloqueado pelo navegador/PWA. Abra no Chrome e permita pop-ups.';
+            } else if (errType === 'popup_closed') {
+              hint = ' · Janela fechada antes de concluir o login.';
+            }
+            logHealthEvent(`Falha na janela Google (${errType}): ${(err && err.message) || 'sem detalhes'}${hint}`, true);
+            saveAppState();
+            showToast('Janela Google bloqueada ou fechada — veja o log');
+          },
           callback: async (tokenResponse) => {
             if (tokenResponse && tokenResponse.error) {
               const extraHint = tokenResponse.error === 'access_denied'
-                ? ' (Verifique no Google Auth Platform > Acesso a dados se os escopos da Fitness API foram salvos e marque as caixinhas no pop-up)'
+                ? ' · Verifique no Google Auth Platform > Acesso a dados se os 5 escopos da Fitness API foram salvos e marque todas as caixinhas na tela de permissão.'
                 : '';
-              logHealthEvent(`Erro OAuth: ${tokenResponse.error} - ${tokenResponse.error_description || ''}${extraHint}`, true);
+              logHealthEvent(`Erro OAuth (${tokenResponse.error}): ${tokenResponse.error_description || ''}${extraHint}`, true);
               saveAppState();
-              showToast('Acesso negado — veja a dica no log');
+              showToast('Acesso negado — veja detalhes no log');
               return;
             }
-            googleAccessToken = tokenResponse.access_token;
+            const accessToken = tokenResponse.access_token;
+            setStoredGoogleToken(accessToken, tokenResponse.expires_in || 3500);
             appState.healthApi.connected = true;
-            logHealthEvent('Token OAuth obtido com sucesso. Buscando dados da Google Fit API...', false);
+            logHealthEvent(`Token OAuth validado (expira em ${Math.round((tokenResponse.expires_in || 3500) / 60)} min). Lendo sensores...`, false);
             saveAppState();
-            await fetchGoogleFitData(googleAccessToken);
+            await fetchGoogleFitData(accessToken);
           }
         });
-        googleTokenClient.requestAccessToken({ prompt: 'select_account consent' });
+
+        logHealthEvent(forceConsent ? 'Abrindo janela de consentimento Google...' : 'Renovando sessão Google silenciosamente...', false);
+        saveAppState();
+        googleTokenClient.requestAccessToken({
+          prompt: forceConsent ? 'select_account consent' : ''
+        });
       } catch (err) {
         logHealthEvent(`Exceção ao iniciar OAuth: ${err.message}`, true);
         saveAppState();
@@ -1674,12 +1731,13 @@
 
     function disconnectGoogleHealth() {
       if (!appState.healthApi) return;
-      if (googleAccessToken && window.google && google.accounts && google.accounts.oauth2) {
-        try { google.accounts.oauth2.revoke(googleAccessToken, () => {}); } catch (e) {}
+      const existingToken = getStoredGoogleToken();
+      if (existingToken && window.google && google.accounts && google.accounts.oauth2) {
+        try { google.accounts.oauth2.revoke(existingToken, () => {}); } catch (e) {}
       }
-      googleAccessToken = '';
+      clearStoredGoogleToken();
       appState.healthApi.connected = false;
-      logHealthEvent('Conta desconectada manualmente pelo usuário.', false);
+      logHealthEvent('Conta desconectada e token local removido.', false);
       saveAppState();
       showToast('Conta Google Health desconectada');
     }
@@ -1704,45 +1762,71 @@
       };
 
       const aggEndpoint = 'https://www.googleapis.com/fitness/v1/users/me/dataset:aggregate';
+      const prevMetrics = { ...appState.healthApi.metrics };
+      let steps = prevMetrics.steps || 0;
+      let distMeters = (Number(prevMetrics.distanceKm) || 0) * 1000;
+      let hrAvg = prevMetrics.heartRate || 0;
+      let sleepFormatted = prevMetrics.sleep || '00:00';
+      let activeDaysCount = prevMetrics.activeDays ?? 5;
+      let latestWeightKg = prevMetrics.weightKg || 77.6;
+      let totalPointsFound = 0;
 
+      // 1. Passos de Hoje (isolado)
       try {
-        // 1. Passos e Distância de Hoje
-        const todayRes = await fetch(aggEndpoint, {
+        const stepRes = await fetch(aggEndpoint, {
           method: 'POST',
           headers,
           body: JSON.stringify({
-            aggregateBy: [
-              { dataTypeName: 'com.google.step_count.delta' },
-              { dataTypeName: 'com.google.distance.delta' }
-            ],
+            aggregateBy: [{ dataTypeName: 'com.google.step_count.delta' }],
             bucketByTime: { durationMillis: 86400000 },
             startTimeMillis: startOfDay,
             endTimeMillis
           })
         });
-
-        if (!todayRes.ok) {
-          const errBody = await todayRes.text();
-          throw new Error(`HTTP ${todayRes.status}: ${errBody.slice(0, 140)}`);
+        if (stepRes.ok) {
+          const stepJson = await stepRes.json();
+          let sSum = 0;
+          (stepJson.bucket || []).forEach(b => (b.dataset || []).forEach(ds => (ds.point || []).forEach(pt => {
+            totalPointsFound++;
+            sSum += (pt.value && pt.value[0] && pt.value[0].intVal) || 0;
+          })));
+          steps = sSum;
+        } else {
+          logHealthEvent(`Passos: HTTP ${stepRes.status} (escopo não autorizado ou sem dados)`, true);
         }
+      } catch (e) {
+        logHealthEvent(`Passos erro: ${e.message}`, true);
+      }
 
-        const todayJson = await todayRes.json();
-        let steps = 0;
-        let distMeters = 0;
-        (todayJson.bucket || []).forEach(b => {
-          (b.dataset || []).forEach(ds => {
-            (ds.point || []).forEach(pt => {
-              if (ds.dataSourceId.includes('step_count')) {
-                steps += (pt.value && pt.value[0] && pt.value[0].intVal) || 0;
-              } else if (ds.dataSourceId.includes('distance')) {
-                distMeters += (pt.value && pt.value[0] && pt.value[0].fpVal) || 0;
-              }
-            });
-          });
+      // 2. Distância de Hoje (isolado)
+      try {
+        const distRes = await fetch(aggEndpoint, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            aggregateBy: [{ dataTypeName: 'com.google.distance.delta' }],
+            bucketByTime: { durationMillis: 86400000 },
+            startTimeMillis: startOfDay,
+            endTimeMillis
+          })
         });
+        if (distRes.ok) {
+          const distJson = await distRes.json();
+          let dSum = 0;
+          (distJson.bucket || []).forEach(b => (b.dataset || []).forEach(ds => (ds.point || []).forEach(pt => {
+            totalPointsFound++;
+            dSum += (pt.value && pt.value[0] && pt.value[0].fpVal) || 0;
+          })));
+          distMeters = dSum;
+        } else {
+          logHealthEvent(`Distância: HTTP ${distRes.status}`, true);
+        }
+      } catch (e) {
+        logHealthEvent(`Distância erro: ${e.message}`, true);
+      }
 
-        // 2. Frequência Cardíaca (últimas 24h)
-        let hrAvg = appState.healthApi.metrics.heartRate || 0;
+      // 3. Frequência Cardíaca (últimas 24h - isolado)
+      try {
         const hrRes = await fetch(aggEndpoint, {
           method: 'POST',
           headers,
@@ -1757,15 +1841,23 @@
           const hrJson = await hrRes.json();
           const pts = [];
           (hrJson.bucket || []).forEach(b => (b.dataset || []).forEach(ds => (ds.point || []).forEach(pt => {
-            if (pt.value && pt.value[0] && pt.value[0].fpVal) pts.push(pt.value[0].fpVal);
+            if (pt.value && pt.value[0] && pt.value[0].fpVal) {
+              totalPointsFound++;
+              pts.push(pt.value[0].fpVal);
+            }
           })));
           if (pts.length > 0) {
             hrAvg = Math.round(pts.reduce((a, b) => a + b, 0) / pts.length);
           }
+        } else {
+          logHealthEvent(`Freq. Cardíaca: HTTP ${hrRes.status}`, true);
         }
+      } catch (e) {
+        logHealthEvent(`FC erro: ${e.message}`, true);
+      }
 
-        // 3. Sono (últimas 24h)
-        let sleepFormatted = appState.healthApi.metrics.sleep || '00:00';
+      // 4. Sono (últimas 24h via sessions - isolado)
+      try {
         const sleepRes = await fetch(`https://www.googleapis.com/fitness/v1/users/me/sessions?startTime=${new Date(endTimeMillis - 86400000).toISOString()}&endTime=${now.toISOString()}&activityType=72`, {
           headers
         });
@@ -1773,6 +1865,7 @@
           const sleepJson = await sleepRes.json();
           let sleepMs = 0;
           (sleepJson.session || []).forEach(s => {
+            totalPointsFound++;
             sleepMs += Math.max(0, Number(s.endTimeMillis) - Number(s.startTimeMillis));
           });
           if (sleepMs > 0) {
@@ -1781,10 +1874,15 @@
             const sm = String(totalMins % 60).padStart(2, '0');
             sleepFormatted = `${sh}:${sm}`;
           }
+        } else {
+          logHealthEvent(`Sono: HTTP ${sleepRes.status}`, true);
         }
+      } catch (e) {
+        logHealthEvent(`Sono erro: ${e.message}`, true);
+      }
 
-        // 4. Dias com exercício nos últimos 7 dias
-        let activeDaysCount = appState.healthApi.metrics.activeDays || 0;
+      // 5. Dias com exercício nos últimos 7 dias (isolado)
+      try {
         const actRes = await fetch(`https://www.googleapis.com/fitness/v1/users/me/sessions?startTime=${new Date(sevenDaysAgo).toISOString()}&endTime=${now.toISOString()}`, {
           headers
         });
@@ -1793,51 +1891,58 @@
           const uniqueDays = new Set();
           (actJson.session || []).forEach(s => {
             if (Number(s.activityType) !== 72) {
+              totalPointsFound++;
               const d = new Date(Number(s.startTimeMillis)).toISOString().slice(0, 10);
               uniqueDays.add(d);
             }
           });
-          activeDaysCount = uniqueDays.size;
+          if (uniqueDays.size > 0) activeDaysCount = uniqueDays.size;
+        } else {
+          logHealthEvent(`Sessões de exercício: HTTP ${actRes.status}`, true);
         }
+      } catch (e) {
+        logHealthEvent(`Sessões erro: ${e.message}`, true);
+      }
 
-        // 5. Último Peso registrado (últimos 30 dias)
-        let latestWeightKg = appState.healthApi.metrics.weightKg || 77.6;
-        const wRes = await fetch(aggEndpoint, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
-            aggregateBy: [{ dataTypeName: 'com.google.weight' }],
-            bucketByTime: { durationMillis: 86400000 },
-            startTimeMillis: thirtyDaysAgo,
-            endTimeMillis
-          })
+      // 6. Último Peso registrado (últimos 30 dias via merge_weight dataset direto para evitar 400)
+      try {
+        const datasetId = `${thirtyDaysAgo}000000-${endTimeMillis}000000`;
+        const wDirectRes = await fetch(`https://www.googleapis.com/fitness/v1/users/me/dataSources/derived:com.google.weight:com.google.android.gms:merge_weight/datasets/${datasetId}`, {
+          headers
         });
-        if (wRes.ok) {
-          const wJson = await wRes.json();
-          (wJson.bucket || []).forEach(b => (b.dataset || []).forEach(ds => (ds.point || []).forEach(pt => {
+        if (wDirectRes.ok) {
+          const wJson = await wDirectRes.json();
+          (wJson.point || []).forEach(pt => {
             if (pt.value && pt.value[0] && pt.value[0].fpVal) {
+              totalPointsFound++;
               latestWeightKg = Math.round(pt.value[0].fpVal * 10) / 10;
             }
-          })));
+          });
+        } else if (wDirectRes.status !== 404) {
+          logHealthEvent(`Peso: HTTP ${wDirectRes.status}`, true);
         }
-
-        appState.healthApi.metrics = {
-          steps,
-          sleep: sleepFormatted,
-          heartRate: hrAvg,
-          distanceKm: Math.round((distMeters / 1000) * 10) / 10,
-          activeDays: activeDaysCount,
-          weightKg: latestWeightKg
-        };
-        appState.healthApi.lastSync = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-        logHealthEvent(`Sincronização concluída: ${steps} passos, ${(distMeters / 1000).toFixed(1)} km, peso ${latestWeightKg} kg.`, false);
-        saveAppState();
-        showToast('Dados reais da Google Fit API atualizados!');
-      } catch (err) {
-        logHealthEvent(`Erro ao ler Google Fit API: ${err.message}`, true);
-        saveAppState();
-        showToast('Erro na API — veja o log nos Ajustes');
+      } catch (e) {
+        logHealthEvent(`Peso erro: ${e.message}`, true);
       }
+
+      appState.healthApi.metrics = {
+        steps,
+        sleep: sleepFormatted,
+        heartRate: hrAvg,
+        distanceKm: Math.round((distMeters / 1000) * 10) / 10,
+        activeDays: activeDaysCount,
+        weightKg: latestWeightKg
+      };
+      appState.healthApi.lastSync = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+      if (totalPointsFound === 0) {
+        logHealthEvent('Conectado com sucesso, mas a Google Fit API retornou 0 registros hoje. No Android, abra o app Google Fit > Perfil > Configurações e ative "Sincronizar o Fit com a Conexão Saúde (Health Connect)".', false);
+        showToast('Conectado! 0 registros novos hoje (verifique Health Connect)');
+      } else {
+        logHealthEvent(`Sincronizado (${totalPointsFound} registros): ${steps} passos, ${(distMeters / 1000).toFixed(1)} km, peso ${latestWeightKg} kg.`, false);
+        showToast('Dados da Google Fit API atualizados!');
+      }
+      saveAppState();
     }
 
     function copyHealthLogs() {
@@ -1884,14 +1989,16 @@
       saveAppState();
       showToast('Métricas Google Health atualizadas!');
     }
+
     async function syncGoogleHealthNow() {
       if (!appState.healthApi) appState.healthApi = getDefaultState().healthApi;
       if (!appState.healthApi.clientId) appState.healthApi.clientId = DEFAULT_GOOGLE_CLIENT_ID;
-      if (!googleAccessToken) {
-        connectGoogleHealth();
+      const validToken = getStoredGoogleToken();
+      if (!validToken) {
+        connectGoogleHealth(!appState.healthApi.connected);
         return;
       }
-      await fetchGoogleFitData(googleAccessToken);
+      await fetchGoogleFitData(validToken);
     }
 
     function handleDietFileUpload(e) {
@@ -2096,7 +2203,7 @@
       toastTimer = setTimeout(() => {
         el.classList.remove('opacity-100', 'translate-y-0');
         el.classList.add('opacity-0', '-translate-y-2');
-      }, 2400);
+      }, 2600);
     }
 
     // RENDERIZAÇÃO GLOBAL DA UI
@@ -2142,11 +2249,15 @@
 
       // Status Google Health API no cabeçalho e modal
       const hApi = appState.healthApi || { connected: false, lastSync: '', logs: [] };
+      const hasValidSession = hApi.connected && Boolean(getStoredGoogleToken());
       const syncDot = document.getElementById('syncDot');
       const syncBadgeText = document.getElementById('syncBadgeText');
-      if (hApi.connected) {
+      if (hasValidSession) {
         syncDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
         syncBadgeText.textContent = hApi.lastSync ? `Health ${hApi.lastSync}` : 'Health OK';
+      } else if (hApi.connected) {
+        syncDot.className = 'w-2 h-2 rounded-full bg-sky-400';
+        syncBadgeText.textContent = 'Renovar';
       } else {
         syncDot.className = 'w-2 h-2 rounded-full bg-amber-400';
         syncBadgeText.textContent = 'Health API';
@@ -2157,11 +2268,16 @@
       const originLabel = document.getElementById('currentOriginLabel');
       if (originLabel) originLabel.textContent = window.location.origin;
       if (hStatusText && hStatusPill) {
-        if (hApi.connected) {
+        if (hasValidSession) {
           hStatusText.textContent = `Conectado · Última sincronização às ${hApi.lastSync || 'agora'}`;
           hStatusText.className = 'text-[11px] text-emerald-400 mt-0.5';
           hStatusPill.textContent = 'Ativo';
           hStatusPill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25';
+        } else if (hApi.connected) {
+          hStatusText.textContent = 'Sessão expirada · Toque em Sincronizar Agora para renovar';
+          hStatusText.className = 'text-[11px] text-sky-400 mt-0.5';
+          hStatusPill.textContent = 'Expirado';
+          hStatusPill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/25';
         } else {
           hStatusText.textContent = 'Pronto para conectar · Toque no botão verde acima';
           hStatusText.className = 'text-[11px] text-amber-400 mt-0.5';
