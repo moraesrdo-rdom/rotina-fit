@@ -1,8 +1,8 @@
-// CHANGELOG v2.2.5:
-// - Atualização do cache para 'rotina-fit-v2.2.5' após correção do bloqueio de rolagem vertical (scroll) no navegador mobile.
-// - Limpeza automática dos caches anteriores (v2.2.4 e anteriores) no evento activate.
+// CHANGELOG v2.2.8:
+// - Atualização do cache para 'rotina-fit-v2.2.8' com Client ID OAuth embutido e botão direto de 1 toque.
+// - Limpeza automática dos caches anteriores no evento activate.
 
-const CACHE = 'rotina-fit-v2.2.5';
+const CACHE = 'rotina-fit-v2.2.8';
 
 // Arquivos essenciais do aplicativo para funcionamento offline (App Shell)
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
@@ -16,7 +16,7 @@ self.addEventListener("install", e => {
   );
 });
 
-// Evento de ativação: remove todos os caches antigos que não correspondem à versão v2.2.5
+// Evento de ativação: remove todos os caches antigos que não correspondem à versão v2.2.8
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
