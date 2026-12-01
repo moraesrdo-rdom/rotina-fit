@@ -1,4 +1,4 @@
-const CACHE = 'rotina-fit-v1.3.8';
+const CACHE = 'rotina-fit-v2.0.0';
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
