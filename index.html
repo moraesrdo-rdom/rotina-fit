@@ -4,13 +4,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <!-- CHANGELOG v2.2.9:
-       - Adicionado error_callback no Google Identity Services (GIS) para capturar bloqueios de pop-up/fechamento de janela nos Logs.
-       - Persistência segura do access_token OAuth com validade (expiresAt) e renovação silenciosa antes de reexibir consentimento.
-       - Isolamento de cada métrica da Google Fit API (Passos, Distância, FC, Sono, Dias Ativos e Peso via merge_weight) em try/catch independentes.
-       - Diagnóstico detalhado nos Logs informando pontos lidos e orientações de vínculo Health Connect -> Google Fit.
-       - Removidas cercas markdown literais do início/fim do arquivo. -->
-  <title>Rotina Fit · v2.2.9</title>
+  <!-- CHANGELOG v2.3.0:
+       - Adicionada descoberta automática de todos os dataSources da conta Google (/users/me/dataSources) para ler streams do novo app Google Health / Health Connect / Relógio além do merge padrão.
+       - Suporte a sono via dataTypeName 'com.google.sleep.segment' (usado pelo novo Google Health) em conjunto com sessions activityType=72.
+       - Adicionado botão 'Diagnosticar Fontes' nos Ajustes > Google Health para listar os streams ativos e registros encontrados.
+       - Mantidas todas as correções de OAuth2, persistência de token e layout mobile. -->
+  <title>Rotina Fit · v2.3.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -65,7 +64,7 @@
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="font-display font-bold text-base tracking-tight text-white leading-none">Rotina Fit</h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">v2.2.9</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">v2.3.0</span>
           </div>
           <p id="headerDateLabel" class="text-[11px] text-slate-400 mt-0.5">Rodrigo · Plano Definição</p>
         </div>
@@ -586,18 +585,16 @@
             <button type="button" onclick="connectGoogleHealth(true)" class="w-full touch-target rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-3 py-2.5 flex items-center justify-center gap-2 transition active:scale-95 shadow-lg shadow-emerald-500/15">
               <span>🔗</span> Conectar com Google e Aceitar Permissões
             </button>
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" onclick="syncGoogleHealthNow()" class="touch-target rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 font-semibold text-xs transition">↻ Sincronizar Agora</button>
-              <button type="button" onclick="disconnectGoogleHealth()" class="touch-target rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 font-semibold text-xs transition">Desconectar</button>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" onclick="syncGoogleHealthNow()" class="touch-target rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 font-semibold text-[11px] transition">↻ Sincronizar</button>
+              <button type="button" onclick="diagnoseGoogleDataSources()" class="touch-target rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-300 font-semibold text-[11px] transition">🔍 Fontes</button>
+              <button type="button" onclick="disconnectGoogleHealth()" class="touch-target rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 font-semibold text-[11px] transition">Desconectar</button>
             </div>
           </div>
 
-          <div class="bg-[#111827] rounded-xl p-2.5 border border-white/10 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <span class="text-[10px] text-slate-400 block">Origem atual (autorizada):</span>
-              <code id="currentOriginLabel" class="text-[11px] text-sky-300 font-mono truncate block">https://moraesrdo-rdom.github.io</code>
-            </div>
-            <button type="button" onclick="copyCurrentOrigin()" class="px-2.5 py-1.5 rounded-lg bg-sky-500/15 border border-sky-500/30 text-[10px] font-bold text-sky-300 shrink-0">Copiar URI</button>
+          <div class="bg-amber-500/10 border border-amber-500/20 rounded-xl p-2.5 text-[11px] text-slate-300 leading-relaxed">
+            <strong class="text-amber-300 block mb-0.5">💡 Dica para o novo app Google Health (Android):</strong>
+            No app <strong>Google Health</strong> do celular, toque na sua <strong>foto de perfil → Configurações → Conexão Saúde (Health Connect)</strong> e ative a sincronização com a conta Google para os passos/sono irem para a nuvem.
           </div>
 
           <div class="space-y-1.5 pt-1 border-t border-white/[0.06]">
@@ -608,7 +605,7 @@
                 <button type="button" onclick="clearHealthLogs()" class="text-[10px] text-slate-400 hover:underline">Limpar</button>
               </div>
             </div>
-            <div id="healthLogsBox" class="bg-[#111827] rounded-xl p-2.5 border border-white/5 text-[10px] font-mono space-y-1 max-h-28 overflow-y-auto">
+            <div id="healthLogsBox" class="bg-[#111827] rounded-xl p-2.5 border border-white/5 text-[10px] font-mono space-y-1 max-h-32 overflow-y-auto">
               <p class="text-slate-500 italic">Nenhum erro ou evento registrado.</p>
             </div>
           </div>
@@ -724,19 +721,19 @@
         <div class="grid grid-cols-2 gap-2.5">
           <div>
             <label class="text-[11px] text-slate-400 block mb-1">👟 Passos hoje</label>
-            <input type="number" id="inGhSteps" placeholder="8500" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white">
+            <input type="number" id="inGhSteps" placeholder="2052" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white">
           </div>
           <div>
             <label class="text-[11px] text-slate-400 block mb-1">😴 Sono (00:00 h)</label>
-            <input type="text" inputmode="numeric" maxlength="5" id="inGhSleep" placeholder="07:20" oninput="maskDurationInput(this)" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white font-mono">
+            <input type="text" inputmode="numeric" maxlength="5" id="inGhSleep" placeholder="04:21" oninput="maskDurationInput(this)" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white font-mono">
           </div>
           <div>
             <label class="text-[11px] text-slate-400 block mb-1">❤️ Freq. Cardíaca (bpm)</label>
-            <input type="number" id="inGhHr" placeholder="68" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white">
+            <input type="number" id="inGhHr" placeholder="91" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white">
           </div>
           <div>
             <label class="text-[11px] text-slate-400 block mb-1">📍 Distância (km)</label>
-            <input type="number" step="0.1" id="inGhDist" placeholder="6.2" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white">
+            <input type="number" step="0.1" id="inGhDist" placeholder="1.5" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white">
           </div>
           <div>
             <label class="text-[11px] text-slate-400 block mb-1">📅 Dias c/ Exercício (sem.)</label>
@@ -1659,13 +1656,13 @@
       document.getElementById('settingsTabProfileBtn').className = subtab === 'profile' ? activeCls : inactiveCls;
     }
 
-    // GOOGLE HEALTH API & LOGS (v2.2.9 - FIXES DE DEBUG APLICADOS)
+    // GOOGLE HEALTH API & LOGS (v2.3.0 - DESCOBERTA DE DATASOURCES + SLEEP SEGMENTS)
     function logHealthEvent(msg, isError = false) {
       if (!appState.healthApi) appState.healthApi = getDefaultState().healthApi;
       if (!Array.isArray(appState.healthApi.logs)) appState.healthApi.logs = [];
       const ts = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       appState.healthApi.logs.unshift({ ts, msg, isError });
-      appState.healthApi.logs = appState.healthApi.logs.slice(0, 30);
+      appState.healthApi.logs = appState.healthApi.logs.slice(0, 35);
     }
 
     function connectGoogleHealth(forceConsent = true) {
@@ -1701,7 +1698,7 @@
           callback: async (tokenResponse) => {
             if (tokenResponse && tokenResponse.error) {
               const extraHint = tokenResponse.error === 'access_denied'
-                ? ' · Verifique no Google Auth Platform > Acesso a dados se os 5 escopos da Fitness API foram salvos e marque todas as caixinhas na tela de permissão.'
+                ? ' · Marque todas as caixinhas na tela de permissão do Google.'
                 : '';
               logHealthEvent(`Erro OAuth (${tokenResponse.error}): ${tokenResponse.error_description || ''}${extraHint}`, true);
               saveAppState();
@@ -1711,7 +1708,7 @@
             const accessToken = tokenResponse.access_token;
             setStoredGoogleToken(accessToken, tokenResponse.expires_in || 3500);
             appState.healthApi.connected = true;
-            logHealthEvent(`Token OAuth validado (expira em ${Math.round((tokenResponse.expires_in || 3500) / 60)} min). Lendo sensores...`, false);
+            logHealthEvent(`Token OAuth validado (expira em ${Math.round((tokenResponse.expires_in || 3500) / 60)} min). Buscando streams...`, false);
             saveAppState();
             await fetchGoogleFitData(accessToken);
           }
@@ -1742,10 +1739,35 @@
       showToast('Conta Google Health desconectada');
     }
 
-    function copyCurrentOrigin() {
-      const origin = window.location.origin;
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(origin).then(() => showToast(`Origem copiada: ${origin}`)).catch(() => {});
+    async function diagnoseGoogleDataSources() {
+      const token = getStoredGoogleToken();
+      if (!token) {
+        connectGoogleHealth(true);
+        return;
+      }
+      try {
+        logHealthEvent('Listando fontes de dados (dataSources) vinculadas à conta Google...', false);
+        saveAppState();
+        const res = await fetch('https://www.googleapis.com/fitness/v1/users/me/dataSources', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (!res.ok) {
+          logHealthEvent(`Falha ao listar dataSources: HTTP ${res.status}`, true);
+          saveAppState();
+          return;
+        }
+        const json = await res.json();
+        const sources = json.dataSource || [];
+        if (sources.length === 0) {
+          logHealthEvent('Nenhuma fonte (dataSource) encontrada na nuvem Google Fit. Isso confirma que os dados estão apenas locais no Health Connect do celular.', true);
+        } else {
+          const summary = sources.map(s => `${s.dataType?.name?.replace('com.google.', '')} (${s.application?.packageName || s.type})`).join(' | ');
+          logHealthEvent(`${sources.length} fonte(s) na nuvem: ${summary}`, false);
+        }
+        saveAppState();
+      } catch (e) {
+        logHealthEvent(`Erro no diagnóstico: ${e.message}`, true);
+        saveAppState();
       }
     }
 
@@ -1771,8 +1793,19 @@
       let latestWeightKg = prevMetrics.weightKg || 77.6;
       let totalPointsFound = 0;
 
-      // 1. Passos de Hoje (isolado)
+      // Descobre todos os dataSources ativos da conta para não perder streams específicos
+      let allDataSources = [];
       try {
+        const dsRes = await fetch('https://www.googleapis.com/fitness/v1/users/me/dataSources', { headers });
+        if (dsRes.ok) {
+          const dsJson = await dsRes.json();
+          allDataSources = dsJson.dataSource || [];
+        }
+      } catch (e) {}
+
+      // 1. Passos de Hoje (tenta merge padrão + todos os streams de step_count.delta)
+      try {
+        let bestSteps = 0;
         const stepRes = await fetch(aggEndpoint, {
           method: 'POST',
           headers,
@@ -1790,16 +1823,36 @@
             totalPointsFound++;
             sSum += (pt.value && pt.value[0] && pt.value[0].intVal) || 0;
           })));
-          steps = sSum;
-        } else {
-          logHealthEvent(`Passos: HTTP ${stepRes.status} (escopo não autorizado ou sem dados)`, true);
+          bestSteps = Math.max(bestSteps, sSum);
         }
+
+        // Varre streams individuais de passos (relógio / Health Connect bridge) caso merge venha 0
+        if (bestSteps === 0) {
+          const stepStreams = allDataSources.filter(s => s.dataType && s.dataType.name === 'com.google.step_count.delta');
+          const datasetId = `${startOfDay}000000-${endTimeMillis}000000`;
+          for (const st of stepStreams) {
+            try {
+              const r = await fetch(`https://www.googleapis.com/fitness/v1/users/me/dataSources/${encodeURIComponent(st.dataStreamId)}/datasets/${datasetId}`, { headers });
+              if (r.ok) {
+                const j = await r.json();
+                let streamSum = 0;
+                (j.point || []).forEach(pt => {
+                  totalPointsFound++;
+                  streamSum += (pt.value && pt.value[0] && pt.value[0].intVal) || 0;
+                });
+                bestSteps = Math.max(bestSteps, streamSum);
+              }
+            } catch (e) {}
+          }
+        }
+        if (bestSteps > 0) steps = bestSteps;
       } catch (e) {
         logHealthEvent(`Passos erro: ${e.message}`, true);
       }
 
-      // 2. Distância de Hoje (isolado)
+      // 2. Distância de Hoje (merge + streams individuais)
       try {
+        let bestDist = 0;
         const distRes = await fetch(aggEndpoint, {
           method: 'POST',
           headers,
@@ -1817,16 +1870,34 @@
             totalPointsFound++;
             dSum += (pt.value && pt.value[0] && pt.value[0].fpVal) || 0;
           })));
-          distMeters = dSum;
-        } else {
-          logHealthEvent(`Distância: HTTP ${distRes.status}`, true);
+          bestDist = Math.max(bestDist, dSum);
         }
+        if (bestDist === 0) {
+          const distStreams = allDataSources.filter(s => s.dataType && s.dataType.name === 'com.google.distance.delta');
+          const datasetId = `${startOfDay}000000-${endTimeMillis}000000`;
+          for (const st of distStreams) {
+            try {
+              const r = await fetch(`https://www.googleapis.com/fitness/v1/users/me/dataSources/${encodeURIComponent(st.dataStreamId)}/datasets/${datasetId}`, { headers });
+              if (r.ok) {
+                const j = await r.json();
+                let streamDist = 0;
+                (j.point || []).forEach(pt => {
+                  totalPointsFound++;
+                  streamDist += (pt.value && pt.value[0] && pt.value[0].fpVal) || 0;
+                });
+                bestDist = Math.max(bestDist, streamDist);
+              }
+            } catch (e) {}
+          }
+        }
+        if (bestDist > 0) distMeters = bestDist;
       } catch (e) {
         logHealthEvent(`Distância erro: ${e.message}`, true);
       }
 
-      // 3. Frequência Cardíaca (últimas 24h - isolado)
+      // 3. Frequência Cardíaca (últimas 24h - aggregate + streams heart_rate.bpm)
       try {
+        const pts = [];
         const hrRes = await fetch(aggEndpoint, {
           method: 'POST',
           headers,
@@ -1839,49 +1910,88 @@
         });
         if (hrRes.ok) {
           const hrJson = await hrRes.json();
-          const pts = [];
           (hrJson.bucket || []).forEach(b => (b.dataset || []).forEach(ds => (ds.point || []).forEach(pt => {
             if (pt.value && pt.value[0] && pt.value[0].fpVal) {
               totalPointsFound++;
               pts.push(pt.value[0].fpVal);
             }
           })));
-          if (pts.length > 0) {
-            hrAvg = Math.round(pts.reduce((a, b) => a + b, 0) / pts.length);
+        }
+        if (pts.length === 0) {
+          const hrStreams = allDataSources.filter(s => s.dataType && s.dataType.name === 'com.google.heart_rate.bpm');
+          const datasetId = `${endTimeMillis - 86400000}000000-${endTimeMillis}000000`;
+          for (const st of hrStreams) {
+            try {
+              const r = await fetch(`https://www.googleapis.com/fitness/v1/users/me/dataSources/${encodeURIComponent(st.dataStreamId)}/datasets/${datasetId}`, { headers });
+              if (r.ok) {
+                const j = await r.json();
+                (j.point || []).forEach(pt => {
+                  if (pt.value && pt.value[0] && pt.value[0].fpVal) {
+                    totalPointsFound++;
+                    pts.push(pt.value[0].fpVal);
+                  }
+                });
+              }
+            } catch (e) {}
           }
-        } else {
-          logHealthEvent(`Freq. Cardíaca: HTTP ${hrRes.status}`, true);
+        }
+        if (pts.length > 0) {
+          hrAvg = Math.round(pts.reduce((a, b) => a + b, 0) / pts.length);
         }
       } catch (e) {
         logHealthEvent(`FC erro: ${e.message}`, true);
       }
 
-      // 4. Sono (últimas 24h via sessions - isolado)
+      // 4. Sono (últimas 36h via sessions activityType=72 E via com.google.sleep.segment)
       try {
-        const sleepRes = await fetch(`https://www.googleapis.com/fitness/v1/users/me/sessions?startTime=${new Date(endTimeMillis - 86400000).toISOString()}&endTime=${now.toISOString()}&activityType=72`, {
+        let sleepMs = 0;
+        const sleepStart = endTimeMillis - (36 * 60 * 60 * 1000);
+        const sleepRes = await fetch(`https://www.googleapis.com/fitness/v1/users/me/sessions?startTime=${new Date(sleepStart).toISOString()}&endTime=${now.toISOString()}&activityType=72`, {
           headers
         });
         if (sleepRes.ok) {
           const sleepJson = await sleepRes.json();
-          let sleepMs = 0;
           (sleepJson.session || []).forEach(s => {
             totalPointsFound++;
             sleepMs += Math.max(0, Number(s.endTimeMillis) - Number(s.startTimeMillis));
           });
-          if (sleepMs > 0) {
-            const totalMins = Math.round(sleepMs / 60000);
-            const sh = String(Math.floor(totalMins / 60)).padStart(2, '0');
-            const sm = String(totalMins % 60).padStart(2, '0');
-            sleepFormatted = `${sh}:${sm}`;
+        }
+
+        // Fallback via sleep.segment (usado pelo novo app Google Health)
+        if (sleepMs === 0) {
+          const segRes = await fetch(aggEndpoint, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              aggregateBy: [{ dataTypeName: 'com.google.sleep.segment' }],
+              startTimeMillis: sleepStart,
+              endTimeMillis
+            })
+          });
+          if (segRes.ok) {
+            const segJson = await segRes.json();
+            (segJson.bucket || []).forEach(b => (b.dataset || []).forEach(ds => (ds.point || []).forEach(pt => {
+              const stage = pt.value && pt.value[0] && pt.value[0].intVal;
+              // Estágios 2 (Sleeping), 4 (Light), 5 (Deep), 6 (REM)
+              if ([2, 4, 5, 6].includes(stage)) {
+                totalPointsFound++;
+                sleepMs += Math.max(0, (Number(pt.endTimeNanos) - Number(pt.startTimeNanos)) / 1e6);
+              }
+            })));
           }
-        } else {
-          logHealthEvent(`Sono: HTTP ${sleepRes.status}`, true);
+        }
+
+        if (sleepMs > 0) {
+          const totalMins = Math.round(sleepMs / 60000);
+          const sh = String(Math.floor(totalMins / 60)).padStart(2, '0');
+          const sm = String(totalMins % 60).padStart(2, '0');
+          sleepFormatted = `${sh}:${sm}`;
         }
       } catch (e) {
         logHealthEvent(`Sono erro: ${e.message}`, true);
       }
 
-      // 5. Dias com exercício nos últimos 7 dias (isolado)
+      // 5. Dias com exercício nos últimos 7 dias
       try {
         const actRes = await fetch(`https://www.googleapis.com/fitness/v1/users/me/sessions?startTime=${new Date(sevenDaysAgo).toISOString()}&endTime=${now.toISOString()}`, {
           headers
@@ -1897,29 +2007,31 @@
             }
           });
           if (uniqueDays.size > 0) activeDaysCount = uniqueDays.size;
-        } else {
-          logHealthEvent(`Sessões de exercício: HTTP ${actRes.status}`, true);
         }
       } catch (e) {
         logHealthEvent(`Sessões erro: ${e.message}`, true);
       }
 
-      // 6. Último Peso registrado (últimos 30 dias via merge_weight dataset direto para evitar 400)
+      // 6. Último Peso registrado (últimos 30 dias via merge_weight + streams de peso)
       try {
         const datasetId = `${thirtyDaysAgo}000000-${endTimeMillis}000000`;
-        const wDirectRes = await fetch(`https://www.googleapis.com/fitness/v1/users/me/dataSources/derived:com.google.weight:com.google.android.gms:merge_weight/datasets/${datasetId}`, {
-          headers
-        });
-        if (wDirectRes.ok) {
-          const wJson = await wDirectRes.json();
-          (wJson.point || []).forEach(pt => {
-            if (pt.value && pt.value[0] && pt.value[0].fpVal) {
-              totalPointsFound++;
-              latestWeightKg = Math.round(pt.value[0].fpVal * 10) / 10;
+        const wStreams = [
+          'derived:com.google.weight:com.google.android.gms:merge_weight',
+          ...allDataSources.filter(s => s.dataType && s.dataType.name === 'com.google.weight').map(s => s.dataStreamId)
+        ];
+        for (const streamId of [...new Set(wStreams)]) {
+          try {
+            const wRes = await fetch(`https://www.googleapis.com/fitness/v1/users/me/dataSources/${encodeURIComponent(streamId)}/datasets/${datasetId}`, { headers });
+            if (wRes.ok) {
+              const wJson = await wRes.json();
+              (wJson.point || []).forEach(pt => {
+                if (pt.value && pt.value[0] && pt.value[0].fpVal) {
+                  totalPointsFound++;
+                  latestWeightKg = Math.round(pt.value[0].fpVal * 10) / 10;
+                }
+              });
             }
-          });
-        } else if (wDirectRes.status !== 404) {
-          logHealthEvent(`Peso: HTTP ${wDirectRes.status}`, true);
+          } catch (e) {}
         }
       } catch (e) {
         logHealthEvent(`Peso erro: ${e.message}`, true);
@@ -1936,11 +2048,11 @@
       appState.healthApi.lastSync = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
       if (totalPointsFound === 0) {
-        logHealthEvent('Conectado com sucesso, mas a Google Fit API retornou 0 registros hoje. No Android, abra o app Google Fit > Perfil > Configurações e ative "Sincronizar o Fit com a Conexão Saúde (Health Connect)".', false);
-        showToast('Conectado! 0 registros novos hoje (verifique Health Connect)');
+        logHealthEvent(`Conectado (${allDataSources.length} streams na conta), mas 0 pontos sincronizados na nuvem hoje. No celular, abra o app Google Health > Foto de perfil > Configurações > Conexão Saúde (Health Connect) e ative o backup/sincronização com a conta Google, ou toque em '✎ Atualizar' no card para lançar os dados do dia.`, false);
+        showToast('Conectado! 0 dados na nuvem hoje (veja orientação nos Logs)');
       } else {
-        logHealthEvent(`Sincronizado (${totalPointsFound} registros): ${steps} passos, ${(distMeters / 1000).toFixed(1)} km, peso ${latestWeightKg} kg.`, false);
-        showToast('Dados da Google Fit API atualizados!');
+        logHealthEvent(`Sincronizado (${totalPointsFound} registros de ${allDataSources.length} fontes): ${steps} passos, sono ${sleepFormatted}h, FC ${hrAvg} bpm, peso ${latestWeightKg} kg.`, false);
+        showToast('Dados da Google Health API atualizados!');
       }
       saveAppState();
     }
@@ -2265,8 +2377,6 @@
 
       const hStatusText = document.getElementById('healthStatusText');
       const hStatusPill = document.getElementById('healthStatusPill');
-      const originLabel = document.getElementById('currentOriginLabel');
-      if (originLabel) originLabel.textContent = window.location.origin;
       if (hStatusText && hStatusPill) {
         if (hasValidSession) {
           hStatusText.textContent = `Conectado · Última sincronização às ${hApi.lastSync || 'agora'}`;
@@ -2274,7 +2384,7 @@
           hStatusPill.textContent = 'Ativo';
           hStatusPill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25';
         } else if (hApi.connected) {
-          hStatusText.textContent = 'Sessão expirada · Toque em Sincronizar Agora para renovar';
+          hStatusText.textContent = 'Sessão expirada · Toque em Sincronizar para renovar';
           hStatusText.className = 'text-[11px] text-sky-400 mt-0.5';
           hStatusPill.textContent = 'Expirado';
           hStatusPill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/25';
