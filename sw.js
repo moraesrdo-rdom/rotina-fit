@@ -1,5 +1,5 @@
-// Nome do cache atualizado para forçar a limpeza da versão anterior no navegador
-const CACHE = 'rotina-fit-v2.2.0';
+// Nome do cache atualizado para v2.2.1 (Google Health API restaurada)
+const CACHE = 'rotina-fit-v2.2.1';
 
 // Arquivos essenciais do aplicativo para funcionamento offline (App Shell)
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
@@ -13,7 +13,7 @@ self.addEventListener("install", e => {
   );
 });
 
-// Evento de ativação: remove todos os caches antigos que não correspondem à versão v2.2.0
+// Evento de ativação: remove todos os caches antigos que não correspondem à versão v2.2.1
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
