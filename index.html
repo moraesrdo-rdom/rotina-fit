@@ -3,1473 +3,1958 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Rotina Fit v2.1 — Dashboard Fitness & Nutrição</title>
+  <title>Rotina Fit · v2.1.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
-          },
-          colors: {
-            bgBase: '#0B0F17',
-            cardBase: '#131A26',
-            cardElevated: '#1A2333',
-            accentLime: '#22C55E',
-            accentCyan: '#06B6D4',
-          }
-        }
-      }
-    };
-  </script>
   <style>
-    /* Custom scrollbar e ajustes táteis mobile-first */
     body {
-      background-color: #0B0F17;
+      font-family: 'Inter', sans-serif;
+      background-color: #090D16;
       color: #F8FAFC;
       -webkit-tap-highlight-color: transparent;
       overscroll-behavior-y: none;
     }
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
     }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .touch-target { min-height: 44px; min-width: 44px; }
+    .card-surface {
+      background: linear-gradient(180deg, rgba(22, 30, 46, 0.94) 0%, rgba(15, 22, 36, 0.98) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 10px 25px -10px rgba(0, 0, 0, 0.55);
     }
     .glass-nav {
-      background: rgba(11, 15, 23, 0.88);
+      background: rgba(9, 13, 22, 0.90);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
     }
-    .card-surface {
-      background: #131A26;
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.45);
-    }
-    .card-elevated {
-      background: #1A2333;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    .touch-target {
-      min-height: 44px;
-      min-width: 44px;
-    }
-    @keyframes fadeSlideUp {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-view {
-      animation: fadeSlideUp 0.22s ease-out forwards;
-    }
   </style>
 </head>
-<body class="font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+<body class="min-h-screen flex flex-col items-center justify-start selection:bg-emerald-500/30 selection:text-emerald-200">
 
-  <!-- Container Principal Mobile-First (centralizado em telas maiores) -->
-  <div class="min-h-screen max-w-md mx-auto flex flex-col relative bg-[#0B0F17] border-x border-white/[0.04]">
+  <!-- CONTAINER PRINCIPAL MOBILE-FIRST -->
+  <div class="w-full max-w-md min-h-screen flex flex-col relative pb-24">
 
-    <!-- HEADER LIMPO E FOCADO -->
-    <header class="sticky top-0 z-30 glass-nav border-b border-white/[0.06] px-4 py-3 flex items-center justify-between">
+    <!-- CABEÇALHO ENXUTO E LIMPO -->
+    <header class="sticky top-0 z-30 glass-nav border-b border-white/[0.07] px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
           <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
           </svg>
         </div>
         <div>
           <div class="flex items-center gap-1.5">
-            <h1 class="font-display font-bold text-base tracking-tight text-white">Rotina Fit</h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-white/[0.07] text-slate-300">v2.1</span>
+            <h1 class="font-display font-bold text-base tracking-tight text-white leading-none">Rotina Fit</h1>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">v2.1.0</span>
           </div>
-          <p id="headerDateLabel" class="text-[11px] text-slate-400">Hoje • Foco & Consistência</p>
+          <p id="headerDateLabel" class="text-[11px] text-slate-400 mt-0.5">Rodrigo · Plano Definição</p>
         </div>
       </div>
 
+      <!-- STATUS DISCRETO + ÚNICO BOTÃO DE AJUSTES -->
       <div class="flex items-center gap-2">
-        <!-- Pill discreto de sincronização Health API -->
-        <button onclick="openSettingsModal('health')" id="healthStatusPill" class="touch-target px-2.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 flex items-center gap-1.5 text-[11px] font-medium text-emerald-400 active:scale-95 transition">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span id="healthPillText">Health OK</span>
+        <button onclick="openSettingsModal()" aria-label="Status de sincronização" class="touch-target px-2.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.07] flex items-center gap-1.5 transition active:scale-95">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="syncBadgeText" class="text-[11px] font-medium text-slate-300">Fitdays</span>
         </button>
-
-        <!-- Botão único de Ajustes -->
-        <button onclick="openSettingsModal('general')" aria-label="Ajustes" class="touch-target w-10 h-10 rounded-xl bg-[#131A26] border border-white/[0.07] flex items-center justify-center text-slate-300 hover:text-white active:scale-95 transition relative">
+        <button onclick="openSettingsModal()" aria-label="Abrir Ajustes e Nova Ficha" class="touch-target w-11 h-11 rounded-xl bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.08] flex items-center justify-center text-slate-200 transition active:scale-95">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
           </svg>
-          <span id="errorDotBadge" class="hidden absolute top-2 right-2 w-2 h-2 rounded-full bg-amber-400"></span>
         </button>
       </div>
     </header>
 
-    <!-- CONTEÚDO PRINCIPAL (ABAS) -->
-    <main class="flex-1 px-4 pt-4 pb-28 space-y-4 overflow-y-auto">
+    <!-- ===================================================================== -->
+    <!-- ABA 1: HOJE                                                           -->
+    <!-- ===================================================================== -->
+    <main id="tab-hoje" class="flex-1 px-4 pt-4 space-y-4">
 
-      <!-- ========================================================= -->
-      <!-- ABA 1: HOJE (3 BLOCOS DE ALTA CLAREZA)                     -->
-      <!-- ========================================================= -->
-      <section id="tab-hoje" class="space-y-4 animate-view">
+      <!-- BARRA DE PERÍODO DO TREINO NO TOPO -->
+      <div class="card-surface rounded-2xl p-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 pl-1">
+          <span class="text-sm">🕒</span>
+          <div>
+            <p class="text-[11px] font-bold text-white leading-tight">Período do treino</p>
+            <p id="workoutPeriodHint" class="text-[10px] text-slate-400">Tarde (18h) · ajusta refeições</p>
+          </div>
+        </div>
+        <div class="flex items-center bg-[#0C121E] p-1 rounded-xl border border-white/[0.06]">
+          <button id="periodManhaBtn" onclick="setWorkoutPeriod('manha')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition">☀️ Manhã 05h</button>
+          <button id="periodTardeBtn" onclick="setWorkoutPeriod('tarde')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition">🌇 Tarde 18h</button>
+        </div>
+      </div>
 
-        <!-- BLOCO 1: HERO SUMMARY CARD (Calorias, Proteína & Gasto Ativo) -->
-        <div class="card-surface rounded-2xl p-4 relative overflow-hidden">
-          <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none"></div>
-
-          <div class="flex items-start justify-between mb-3">
-            <div>
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Balanço Energético</span>
-              <div class="flex items-baseline gap-2 mt-0.5">
-                <span id="heroConsumedKcal" class="font-display font-extrabold text-3xl text-white">0</span>
-                <span class="text-xs text-slate-400">/ <span id="heroGoalKcal">2250</span> kcal</span>
-              </div>
-            </div>
-
-            <!-- Badge de Proteína em Destaque -->
-            <div class="px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-right">
-              <span class="block text-[10px] font-semibold uppercase tracking-wider text-emerald-400">Proteína</span>
-              <span class="font-display font-bold text-base text-white"><span id="heroProteinCurrent">0</span><span class="text-xs font-normal text-slate-400">/<span id="heroProteinGoal">175</span>g</span></span>
+      <!-- CARD 1: BALANÇO CALÓRICO & PROTEICO -->
+      <section class="card-surface rounded-2xl p-4 relative overflow-hidden">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">Balanço Diário · Definição</span>
+            <div class="flex items-baseline gap-2 mt-1">
+              <span id="todayKcalConsumed" class="font-display font-extrabold text-3xl text-white tracking-tight">0</span>
+              <span class="text-xs font-medium text-slate-400">/ <span id="todayKcalGoal">1750</span> kcal</span>
             </div>
           </div>
-
-          <!-- Barra de Progresso Calórico -->
-          <div class="w-full h-3 rounded-full bg-slate-800/90 overflow-hidden p-0.5 mb-3">
-            <div id="heroKcalBar" class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all duration-500" style="width: 0%"></div>
-          </div>
-
-          <!-- Sub-métricas: Restantes vs Gasto Ativo -->
-          <div class="grid grid-cols-2 gap-2.5 pt-1">
-            <div class="rounded-xl bg-[#0E141F] border border-white/[0.04] px-3 py-2 flex items-center justify-between">
-              <div>
-                <span class="block text-[11px] text-slate-400">Faltam hoje</span>
-                <span id="heroRemainingKcal" class="font-display font-bold text-sm text-emerald-400">2250 kcal</span>
-              </div>
-              <span class="text-lg">🎯</span>
-            </div>
-            <div class="rounded-xl bg-[#0E141F] border border-white/[0.04] px-3 py-2 flex items-center justify-between">
-              <div>
-                <span class="block text-[11px] text-slate-400">Ativas (Treino/API)</span>
-                <span id="heroActiveKcal" class="font-display font-bold text-sm text-cyan-400">480 kcal</span>
-              </div>
-              <span class="text-lg">🔥</span>
-            </div>
+          <div class="text-right">
+            <span class="text-[11px] text-slate-400 block">Restam hoje</span>
+            <span id="todayKcalRemaining" class="font-display font-bold text-lg text-emerald-400">1750 kcal</span>
           </div>
         </div>
 
-        <!-- BLOCO 2: CHECKLIST RÁPIDO (REFEIÇÕES + SUPLEMENTOS + ÁGUA) -->
-        <div class="card-surface rounded-2xl p-4 space-y-4">
-          <!-- Hidratação -->
-          <div>
-            <div class="flex items-center justify-between mb-2">
+        <div class="mt-3 w-full h-2.5 rounded-full bg-slate-800/90 overflow-hidden p-0.5">
+          <div id="todayKcalBar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-400 transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-white/[0.06] flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-500/25 flex items-center justify-center text-sky-400 font-bold text-xs">P</div>
+            <div>
+              <p class="text-[11px] text-slate-400 leading-none">Proteína acumulada</p>
+              <p class="text-sm font-bold text-white mt-0.5"><span id="todayProtConsumed">0</span>g <span class="text-xs font-normal text-slate-400">/ <span id="todayProtGoal">155</span>g</span></p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/25 flex items-center justify-center text-amber-400 font-bold text-xs">⚡</div>
+            <div>
+              <p class="text-[11px] text-slate-400 leading-none">TMB / Ativas</p>
+              <p class="text-sm font-bold text-white mt-0.5">1620 + <span id="todayActiveKcal">0</span> <span class="text-xs font-normal text-slate-400">kcal</span></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CARD 2: HIDRATAÇÃO (META 2.500 ML) -->
+      <section class="card-surface rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <span class="text-base">💧</span>
+            <div>
+              <h2 class="font-display font-bold text-sm text-white leading-none">Hidratação Diária</h2>
+              <p class="text-[10px] text-slate-400 mt-0.5">Meta Dra. Daiane: 2,5 L + 400ml treino</p>
+            </div>
+          </div>
+          <span class="text-xs font-semibold text-sky-400"><span id="todayWaterMl">0</span> / <span id="todayWaterGoal">2500</span> ml</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden mb-3">
+          <div id="todayWaterBar" class="h-full rounded-full bg-sky-400 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="addWater(250)" class="touch-target rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/25 text-sky-300 font-semibold text-xs py-2 transition active:scale-95">+ 250 ml</button>
+          <button onclick="addWater(400)" class="touch-target rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/25 text-sky-300 font-semibold text-xs py-2 transition active:scale-95">+ 400 ml</button>
+          <button onclick="addWater(500)" class="touch-target rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/30 text-sky-200 font-bold text-xs py-2 transition active:scale-95">+ 500 ml</button>
+        </div>
+      </section>
+
+      <!-- CARD 3: CHECKLIST DE SUPLEMENTOS & ALARMES EDITÁVEL -->
+      <section class="card-surface rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-base">💊</span>
+            <div>
+              <h2 class="font-display font-bold text-sm text-white leading-none">Suplementos & Rotina</h2>
+              <p class="text-[10px] text-slate-400 mt-0.5">Creatina livre · alarmes opcionais</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="suppProgressLabel" class="text-xs font-semibold text-slate-400">0/4</span>
+            <button onclick="openSupplementsEditor()" class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-semibold text-emerald-300 transition active:scale-95">✎ Editar / Alarme</button>
+          </div>
+        </div>
+        <div id="todaySupplementsGrid" class="grid grid-cols-2 gap-2">
+          <!-- Renderizado via JS -->
+        </div>
+      </section>
+
+      <!-- CARD 4: REFEIÇÕES DE HOJE (ACORDEÃO COMPACTO EM 1 LINHA) -->
+      <section class="space-y-2">
+        <div class="flex items-center justify-between px-0.5">
+          <div class="flex items-center gap-2">
+            <h2 class="font-display font-bold text-sm text-white">Refeições de Hoje</h2>
+            <span id="todayMealsCountBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/[0.06] text-slate-300">0/6</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <div class="flex items-center bg-[#111827] p-0.5 rounded-lg border border-white/[0.07]">
+              <button id="filterAllBtn" onclick="setTodayMealsFilter('all')" class="px-2 py-1 rounded-md text-[10px] font-semibold transition">Todas</button>
+              <button id="filterPendingBtn" onclick="setTodayMealsFilter('pending')" class="px-2 py-1 rounded-md text-[10px] font-semibold transition">Pendentes</button>
+            </div>
+            <button onclick="confirmResetToday()" class="text-[10px] font-medium text-rose-400/90 hover:text-rose-300 px-2 py-1 rounded-lg bg-rose-500/10 border border-rose-500/20">Limpar</button>
+          </div>
+        </div>
+        <div id="todayMealsList" class="space-y-1.5">
+          <!-- Renderizado via JS em linhas compactas -->
+        </div>
+      </section>
+
+      <!-- CARD 5: TREINO DE HOJE + MINI CALENDÁRIO SEMANAL (DOM A SÁB) -->
+      <section class="card-surface rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/25 flex items-center justify-center text-lg shrink-0">⚡</div>
+            <div>
               <div class="flex items-center gap-2">
-                <span class="w-7 h-7 rounded-lg bg-cyan-500/15 text-cyan-400 flex items-center justify-center text-sm">💧</span>
-                <div>
-                  <h2 class="font-display font-bold text-sm text-white">Hidratação Diária</h2>
-                  <p class="text-[11px] text-slate-400"><span id="waterCurrentText" class="text-cyan-400 font-semibold">1500</span> / <span id="waterGoalText">3000</span> ml</p>
-                </div>
+                <h2 class="font-display font-bold text-sm text-white">Treino de Hoje</h2>
+                <span id="todayWorkoutBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">Pendente</span>
               </div>
-              <div class="flex items-center gap-1.5">
-                <button onclick="addWater(250)" class="touch-target px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-semibold active:scale-95 transition">+250ml</button>
-                <button onclick="addWater(500)" class="touch-target px-3 py-1.5 rounded-xl bg-cyan-500 text-slate-950 text-xs font-bold active:scale-95 transition shadow-md shadow-cyan-500/20">+500ml</button>
-              </div>
-            </div>
-            <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
-              <div id="waterProgressBar" class="h-full rounded-full bg-gradient-to-r from-cyan-500 to-sky-400 transition-all duration-300" style="width: 50%"></div>
-            </div>
-          </div>
-
-          <hr class="border-white/[0.06]" />
-
-          <!-- Checklist de Suplementos -->
-          <div>
-            <div class="flex items-center justify-between mb-2.5">
-              <h3 class="font-display font-bold text-xs uppercase tracking-wider text-slate-400">Suplementação & Horários</h3>
-              <span id="suppCounterBadge" class="text-[11px] font-semibold text-emerald-400">2/4 concluídos</span>
-            </div>
-            <div id="supplementsList" class="grid grid-cols-2 gap-2">
-              <!-- Renderizado via JS -->
-            </div>
-          </div>
-
-          <hr class="border-white/[0.06]" />
-
-          <!-- Resumo rápido das Refeições de Hoje -->
-          <div>
-            <div class="flex items-center justify-between mb-2.5">
-              <h3 class="font-display font-bold text-xs uppercase tracking-wider text-slate-400">Refeições do Plano</h3>
-              <button onclick="switchTab('dieta')" class="text-xs font-semibold text-emerald-400 hover:underline">Ver detalhes →</button>
-            </div>
-            <div id="todayMealsQuickList" class="space-y-2">
-              <!-- Renderizado via JS -->
+              <p id="todayWorkoutSummaryText" class="text-xs text-slate-400 mt-0.5">Treino programado para 18:00 (Tarde)</p>
             </div>
           </div>
         </div>
 
-        <!-- BLOCO 3: STATUS DO TREINO DO DIA -->
-        <div class="card-surface rounded-2xl p-4">
-          <div class="flex items-center justify-between mb-3">
-            <div class="flex items-center gap-2.5">
-              <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/25 flex items-center justify-center text-lg">🏋️</div>
-              <div>
-                <div class="flex items-center gap-2">
-                  <h2 class="font-display font-bold text-sm text-white">Treino de Hoje</h2>
-                  <span id="todayWorkoutStatusBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">Pendente</span>
-                </div>
-                <p id="todayWorkoutSubtitle" class="text-xs text-slate-400 mt-0.5">Musculação (Superior) + 20min Esteira</p>
-              </div>
+        <!-- MINI CALENDÁRIO SEMANAL (DOM A SÁB) -->
+        <div class="bg-[#0C121E] rounded-xl p-2.5 border border-white/[0.06] space-y-2">
+          <div class="flex items-center justify-between text-[10px]">
+            <span class="font-semibold text-slate-300">Semana (Dom a Sáb)</span>
+            <div class="flex items-center gap-2 text-slate-400">
+              <span>⚡ Treino</span>
+              <span>💤 Descanso</span>
+              <span id="weekWorkoutCount" class="font-mono font-bold text-emerald-400">5/7</span>
             </div>
           </div>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            <button onclick="openWorkoutQuickModal('forca')" class="touch-target rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs px-3 py-2.5 flex items-center justify-center gap-1.5 active:scale-95 transition shadow-lg shadow-emerald-500/15">
-              <span>⚡</span> Registrar Força
-            </button>
-            <button onclick="openWorkoutQuickModal('esteira')" class="touch-target rounded-xl bg-[#1A2333] hover:bg-slate-800 border border-white/10 text-white font-semibold text-xs px-3 py-2.5 flex items-center justify-center gap-1.5 active:scale-95 transition">
-              <span>🏃</span> Registrar Esteira
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- ========================================================= -->
-      <!-- ABA 2: DIETA DO NUTRICIONISTA & BAIXA AUTOMÁTICA          -->
-      <!-- ========================================================= -->
-      <section id="tab-dieta" class="hidden space-y-4 animate-view">
-        <!-- Cabeçalho da Dieta -->
-        <div class="card-surface rounded-2xl p-4">
-          <div class="flex items-center justify-between">
-            <div>
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">Plano Nutricional Ativo</span>
-              <h2 class="font-display font-bold text-lg text-white mt-0.5">Dieta de Recomposição</h2>
-              <p class="text-xs text-slate-400 mt-0.5">Marcar refeição atualiza calorias e dá baixa na lista de 15 dias.</p>
-            </div>
-            <button onclick="openEditDietModal()" class="touch-target px-3 py-2 rounded-xl bg-[#1A2333] border border-white/10 text-xs font-semibold text-slate-200 hover:text-white active:scale-95 transition flex items-center gap-1.5">
-              <span>✎</span> Editar
-            </button>
-          </div>
-
-          <!-- Totais Planejados vs Consumidos -->
-          <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-white/[0.06] text-center">
-            <div class="bg-[#0E141F] rounded-xl p-2">
-              <span class="block text-[10px] text-slate-400">Meta Diária</span>
-              <span id="dietTotalPlanKcal" class="font-display font-bold text-sm text-white">2250 kcal</span>
-            </div>
-            <div class="bg-[#0E141F] rounded-xl p-2">
-              <span class="block text-[10px] text-slate-400">Proteína Alvo</span>
-              <span id="dietTotalPlanProt" class="font-display font-bold text-sm text-emerald-400">175g</span>
-            </div>
-            <div class="bg-[#0E141F] rounded-xl p-2">
-              <span class="block text-[10px] text-slate-400">Concluídas</span>
-              <span id="dietMealsProgress" class="font-display font-bold text-sm text-cyan-400">0/4</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Lista de Refeições Detalhada -->
-        <div id="dietMealsContainer" class="space-y-3">
-          <!-- Renderizado via JS -->
-        </div>
-
-        <!-- Botão Seguro para Limpar Marcações -->
-        <div class="pt-2">
-          <button onclick="confirmClearDayMeals()" class="touch-target w-full rounded-xl bg-rose-500/10 hover:bg-rose-500/15 border border-rose-500/25 text-rose-400 text-xs font-semibold py-3 transition">
-            Limpar marcações de hoje (repor estoque)
-          </button>
-        </div>
-      </section>
-
-      <!-- ========================================================= -->
-      <!-- ABA 3: TREINO & CORPO (FORÇA, ESTEIRA & EVOLUÇÃO)         -->
-      <!-- ========================================================= -->
-      <section id="tab-treino" class="hidden space-y-4 animate-view">
-
-        <!-- Segmento: Registrar Sessão (Musculação vs Esteira/Corrida) -->
-        <div class="card-surface rounded-2xl p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="font-display font-bold text-base text-white">Registrar Sessão</h2>
-            <div class="flex bg-[#0E141F] p-1 rounded-xl border border-white/[0.06]">
-              <button id="segBtnForca" onclick="switchWorkoutMode('forca')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition">Musculação</button>
-              <button id="segBtnEsteira" onclick="switchWorkoutMode('esteira')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">Esteira / Corrida</button>
-            </div>
-          </div>
-
-          <!-- Formulário Musculação -->
-          <form id="formForca" onsubmit="saveStrengthWorkout(event)" class="space-y-3">
-            <div class="grid grid-cols-2 gap-2.5">
-              <div>
-                <label class="block text-[11px] text-slate-400 mb-1">Divisão / Foco</label>
-                <select id="forcaSplit" class="w-full touch-target rounded-xl bg-[#0E141F] border border-white/10 px-3 text-xs text-white focus:outline-none focus:border-emerald-500">
-                  <option value="Treino A • Peito, Ombro & Tríceps">Treino A • Peito/Ombro/Tríceps</option>
-                  <option value="Treino B • Costas, Bíceps & Abdômen">Treino B • Costas/Bíceps/Abd</option>
-                  <option value="Treino C • Pernas Completo">Treino C • Pernas Completo</option>
-                  <option value="Full Body / Funcional">Full Body / Funcional</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-[11px] text-slate-400 mb-1">Duração (00:00 h)</label>
-                <input id="forcaDuration" type="text" inputmode="numeric" maxlength="5" value="00:55" placeholder="00:55" oninput="applyDurationMask(this)" required class="w-full touch-target rounded-xl bg-[#0E141F] border border-white/10 px-3 text-xs font-mono text-white focus:outline-none focus:border-emerald-500" />
-              </div>
-            </div>
-            <div>
-              <label class="block text-[11px] text-slate-400 mb-1">Destaque / Cargas principais</label>
-              <input id="forcaNotes" type="text" placeholder="Ex: Supino reto 4x10 (35kg/lado), Elevação lateral..." class="w-full touch-target rounded-xl bg-[#0E141F] border border-white/10 px-3 text-xs text-white focus:outline-none focus:border-emerald-500" />
-            </div>
-            <button type="submit" class="touch-target w-full rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs py-3 transition shadow-lg shadow-emerald-500/15">
-              Salvar Treino de Musculação
-            </button>
-          </form>
-
-          <!-- Formulário Esteira / Corrida -->
-          <form id="formEsteira" onsubmit="saveCardioWorkout(event)" class="hidden space-y-3">
-            <div class="grid grid-cols-3 gap-2">
-              <div>
-                <label class="block text-[11px] text-slate-400 mb-1">Distância (km)</label>
-                <input id="cardioDist" type="number" step="0.1" value="4.5" min="0.1" required class="w-full touch-target rounded-xl bg-[#0E141F] border border-white/10 px-3 text-xs text-white focus:outline-none focus:border-cyan-500" />
-              </div>
-              <div>
-                <label class="block text-[11px] text-slate-400 mb-1">Duração (00:00 h)</label>
-                <input id="cardioTime" type="text" inputmode="numeric" maxlength="5" value="00:30" placeholder="00:30" oninput="applyDurationMask(this)" required class="w-full touch-target rounded-xl bg-[#0E141F] border border-white/10 px-3 text-xs font-mono text-white focus:outline-none focus:border-cyan-500" />
-              </div>
-              <div>
-                <label class="block text-[11px] text-slate-400 mb-1">Vel. Média (km/h)</label>
-                <input id="cardioSpeed" type="number" step="0.1" value="9.0" min="1" required class="w-full touch-target rounded-xl bg-[#0E141F] border border-white/10 px-3 text-xs text-white focus:outline-none focus:border-cyan-500" />
-              </div>
-            </div>
-            <div class="flex items-center justify-between bg-[#0E141F] border border-white/[0.06] rounded-xl px-3 py-2.5">
-              <div>
-                <span class="block text-xs font-semibold text-white">Tiros / Intervalados de 1 min</span>
-                <span class="text-[11px] text-slate-400">Marque se incluiu picos de velocidade</span>
-              </div>
-              <input id="cardioSprints" type="checkbox" checked class="w-5 h-5 accent-cyan-500 rounded" />
-            </div>
-            <button type="submit" class="touch-target w-full rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs py-3 transition shadow-lg shadow-cyan-500/15">
-              Salvar Sessão de Esteira / Corrida
-            </button>
-          </form>
-        </div>
-
-        <!-- Evolução Corporal & Gráfico -->
-        <div class="card-surface rounded-2xl p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <div>
-              <h2 class="font-display font-bold text-base text-white">Evolução Corporal</h2>
-              <p class="text-xs text-slate-400">Peso atual, meta e medidas-chave</p>
-            </div>
-            <button onclick="openBodyMetricModal()" class="touch-target px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-semibold active:scale-95 transition">
-              + Nova Medida
-            </button>
-          </div>
-
-          <div class="grid grid-cols-3 gap-2">
-            <div class="bg-[#0E141F] rounded-xl p-2.5 border border-white/[0.04]">
-              <span class="block text-[10px] text-slate-400">Peso Atual</span>
-              <span id="bodyCurrentWeight" class="font-display font-bold text-base text-white">81.4 kg</span>
-              <span id="bodyWeightDelta" class="block text-[10px] text-emerald-400">-1.8 kg no mês</span>
-            </div>
-            <div class="bg-[#0E141F] rounded-xl p-2.5 border border-white/[0.04]">
-              <span class="block text-[10px] text-slate-400">Meta Peso</span>
-              <span id="bodyGoalWeight" class="font-display font-bold text-base text-cyan-400">78.0 kg</span>
-              <span id="bodyWeightRemaining" class="block text-[10px] text-slate-400">Faltam 3.4 kg</span>
-            </div>
-            <div class="bg-[#0E141F] rounded-xl p-2.5 border border-white/[0.04]">
-              <span class="block text-[10px] text-slate-400">Cintura</span>
-              <span id="bodyWaistMetric" class="font-display font-bold text-base text-white">84 cm</span>
-              <span class="block text-[10px] text-emerald-400">-2 cm</span>
-            </div>
-          </div>
-
-          <!-- Gráfico SVG Responsivo de Tendência de Peso -->
-          <div class="bg-[#0E141F] rounded-xl p-3 border border-white/[0.04]">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-[11px] font-semibold text-slate-400">Histórico de Pesagem (Últimas 6 semanas)</span>
-              <span id="bmiBadge" class="text-[10px] px-2 py-0.5 rounded bg-white/[0.06] text-slate-300">IMC 25.1</span>
-            </div>
-            <div id="weightChartContainer" class="w-full h-28">
-              <!-- SVG gerado via JS -->
-            </div>
-          </div>
-        </div>
-
-        <!-- Resumo Google Health / Wearable + Histórico de Treinos -->
-        <div class="card-surface rounded-2xl p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="font-display font-bold text-sm text-white">Atividade & Wearable (Hoje)</h3>
-            <button onclick="openHealthManualFallback()" class="text-[11px] font-semibold text-cyan-400 hover:underline">Lançar manual / Sync</button>
-          </div>
-          <div class="grid grid-cols-3 gap-2 text-center">
-            <div class="bg-[#0E141F] rounded-xl p-2.5">
-              <span class="text-base">👟</span>
-              <span id="healthStepsVal" class="block font-display font-bold text-sm text-white mt-0.5">8.420</span>
-              <span class="text-[10px] text-slate-400">Passos</span>
-            </div>
-            <div class="bg-[#0E141F] rounded-xl p-2.5">
-              <span class="text-base">😴</span>
-              <span id="healthSleepVal" class="block font-display font-bold text-sm text-white mt-0.5">7h 15m</span>
-              <span class="text-[10px] text-slate-400">Sono</span>
-            </div>
-            <div class="bg-[#0E141F] rounded-xl p-2.5">
-              <span class="text-base">⚡</span>
-              <span id="healthCalVal" class="block font-display font-bold text-sm text-cyan-400 mt-0.5">480 kcal</span>
-              <span class="text-[10px] text-slate-400">Ativas</span>
-            </div>
-          </div>
-
-          <hr class="border-white/[0.06]" />
-
-          <div>
-            <h3 class="font-display font-bold text-xs uppercase tracking-wider text-slate-400 mb-2">Últimas Sessões Registradas</h3>
-            <div id="workoutHistoryList" class="space-y-2">
-              <!-- Renderizado via JS -->
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ========================================================= -->
-      <!-- ABA 4: COMPRAS & ESTOQUE DE 15 DIAS                       -->
-      <!-- ========================================================= -->
-      <section id="tab-compras" class="hidden space-y-4 animate-view">
-        <!-- Progresso do Ciclo de 15 Dias -->
-        <div class="card-surface rounded-2xl p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <div>
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-cyan-400">Ciclo Quinzenal</span>
-              <h2 class="font-display font-bold text-lg text-white">Despensa & Lista (15 Dias)</h2>
-            </div>
-            <span id="lowStockCounterBadge" class="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold">
-              2 acabando
-            </span>
-          </div>
-
-          <div>
-            <div class="flex justify-between text-xs text-slate-400 mb-1">
-              <span>Nível geral do estoque</span>
-              <span id="inventoryPercentText" class="font-semibold text-white">72%</span>
-            </div>
-            <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
-              <div id="inventoryProgressBar" class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-300" style="width: 72%"></div>
-            </div>
-          </div>
-
-          <!-- Adicionar Item Rápido -->
-          <form onsubmit="addInventoryItem(event)" class="flex gap-2 pt-1">
-            <input id="newItemName" type="text" placeholder="Adicionar item (ex: Peito de frango)" required class="flex-1 touch-target rounded-xl bg-[#0E141F] border border-white/10 px-3 text-xs text-white focus:outline-none focus:border-emerald-500" />
-            <input id="newItemQty" type="number" step="0.1" placeholder="Qtd" required class="w-16 touch-target rounded-xl bg-[#0E141F] border border-white/10 px-2 text-xs text-white text-center focus:outline-none focus:border-emerald-500" />
-            <button type="submit" class="touch-target px-3.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs active:scale-95 transition">+</button>
-          </form>
-        </div>
-
-        <!-- Filtros de Categoria -->
-        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-          <button onclick="filterInventory('todos')" data-cat="todos" class="inv-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-500 text-slate-950 whitespace-nowrap">Todos</button>
-          <button onclick="filterInventory('proteinas')" data-cat="proteinas" class="inv-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-[#131A26] text-slate-300 border border-white/10 whitespace-nowrap">Proteínas</button>
-          <button onclick="filterInventory('carboidratos')" data-cat="carboidratos" class="inv-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-[#131A26] text-slate-300 border border-white/10 whitespace-nowrap">Carboidratos & Frutas</button>
-          <button onclick="filterInventory('suplementos')" data-cat="suplementos" class="inv-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-[#131A26] text-slate-300 border border-white/10 whitespace-nowrap">Suplementos</button>
-        </div>
-
-        <!-- Lista de Itens do Estoque -->
-        <div id="inventoryListContainer" class="space-y-2.5">
-          <!-- Renderizado via JS -->
-        </div>
-
-        <!-- Log Ao Vivo de Baixas Automáticas da Dieta -->
-        <div class="card-surface rounded-2xl p-4 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h3 class="font-display font-bold text-xs uppercase tracking-wider text-slate-400">Baixas Automáticas da Dieta</h3>
-            <span class="text-[10px] text-emerald-400 font-semibold">Sincronizado</span>
-          </div>
-          <div id="autoDeductionLog" class="space-y-1.5 text-xs text-slate-300">
+          <div id="weeklyCalendarGrid" class="grid grid-cols-7 gap-1">
             <!-- Renderizado via JS -->
           </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="goToWorkoutForm('forca')" class="touch-target rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-3 py-2.5 flex items-center justify-center gap-1.5 active:scale-95 transition shadow-lg shadow-emerald-500/15">
+            <span>🏋️</span> Musculação
+          </button>
+          <button onclick="goToWorkoutForm('esteira')" class="touch-target rounded-xl bg-[#182234] hover:bg-slate-800 border border-white/10 text-white font-semibold text-xs px-3 py-2.5 flex items-center justify-center gap-1.5 active:scale-95 transition">
+            <span>🏃</span> Esteira / Corrida
+          </button>
         </div>
       </section>
 
     </main>
 
-    <!-- ========================================================= -->
-    <!-- BARRA DE NAVEGAÇÃO INFERIOR (4 DESTINOS CLAROS)           -->
-    <!-- ========================================================= -->
-    <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-30 glass-nav border-t border-white/[0.08] px-2 py-1.5">
-      <div class="grid grid-cols-4 gap-1">
-        <button onclick="switchTab('hoje')" data-tab="hoje" class="nav-btn touch-target flex flex-col items-center justify-center py-1.5 rounded-xl text-emerald-400 transition">
-          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-          </svg>
-          <span class="text-[11px] font-bold">Hoje</span>
-        </button>
+    <!-- ===================================================================== -->
+    <!-- ABA 2: DIETA (FICHA COMPLETA DRA. DAIANE AQUINO)                      -->
+    <!-- ===================================================================== -->
+    <main id="tab-dieta" class="hidden flex-1 px-4 pt-4 space-y-4">
+      <div class="card-surface rounded-2xl p-4 space-y-3">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400" id="dietAuthorBadge">Dra. Daiane Aquino · CRN-3 78589</span>
+            <h2 class="font-display font-bold text-base text-white mt-0.5" id="dietPlanTitle">Cardápio - Definição</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Toque nos seletores para trocar opções oficiais da ficha.</p>
+          </div>
+          <button onclick="openSettingsModal('import')" class="touch-target px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 font-semibold text-xs transition shrink-0">
+            📄 Nova Ficha
+          </button>
+        </div>
 
-        <button onclick="switchTab('dieta')" data-tab="dieta" class="nav-btn touch-target flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
-          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-          </svg>
+        <div class="flex items-center justify-between gap-2 bg-[#0C121E] p-2 rounded-xl border border-white/[0.06]">
+          <span class="text-xs text-slate-300 font-medium pl-1">Refeições:</span>
+          <div class="flex gap-1.5">
+            <button id="preModePadraoBtn" onclick="setPreWorkoutMode('padrao')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">05:30 Padrão</button>
+            <button id="preModeSalgadaBtn" onclick="setPreWorkoutMode('salgada')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">05:30 Salgada</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ORIENTAÇÕES NUTRICIONAIS -->
+      <div class="card-surface rounded-2xl p-4 border-l-4 border-l-emerald-500">
+        <button onclick="toggleGuidelinesBox()" class="w-full flex items-center justify-between text-left">
+          <div class="flex items-center gap-2">
+            <span class="text-base">📋</span>
+            <span class="font-display font-bold text-xs text-white">Orientações da Nutricionista (Resumo)</span>
+          </div>
+          <span id="guidelinesChevron" class="text-xs text-slate-400">Ver ▾</span>
+        </button>
+        <div id="guidelinesContent" class="hidden mt-3 pt-3 border-t border-white/[0.06] space-y-1.5 text-xs text-slate-300">
+          <p>• <strong class="text-white">Água:</strong> mínimo 2,5 L/dia fracionados + 400 ml durante os treinos.</p>
+          <p>• <strong class="text-white">Verduras/Legumes:</strong> incluir ao menos 100g (2 col. servir) no almoço e jantar.</p>
+          <p>• <strong class="text-white">Evitar:</strong> carnes gordurosas, embutidos, frituras, temperos prontos (caldos/Sazón) e calorias líquidas.</p>
+          <p>• <strong class="text-white">Preferir:</strong> alimentos integrais (pão/arroz integral, aveia, chia) e temperos naturais.</p>
+        </div>
+      </div>
+
+      <div id="dietPlannerList" class="space-y-3"></div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- ABA 3: TREINO & CORPO (FITDAYS 04/05/2026 + TREINOS 00:00 H)          -->
+    <!-- ===================================================================== -->
+    <main id="tab-corpo" class="hidden flex-1 px-4 pt-4 space-y-4">
+
+      <div class="card-surface rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Bioimpedância Fitdays · 174 cm</span>
+            <h2 class="font-display font-bold text-base text-white mt-0.5">Composição Corporal</h2>
+          </div>
+          <button onclick="openBodyModal()" class="touch-target px-3 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/30 text-sky-300 font-semibold text-xs transition">+ Medição</button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-[#0C121E] p-2.5 rounded-xl border border-white/[0.05]">
+            <span class="text-[10px] text-slate-400 block">Peso Atual</span>
+            <span id="bodyCurrentWeight" class="font-display font-bold text-base text-white">77.6 kg</span>
+            <span id="bodyWeightDelta" class="text-[10px] text-amber-400 block mt-0.5">Meta: 68.0 kg</span>
+          </div>
+          <div class="bg-[#0C121E] p-2.5 rounded-xl border border-white/[0.05]">
+            <span class="text-[10px] text-slate-400 block">Massa Muscular</span>
+            <span id="bodyMuscleMass" class="font-display font-bold text-base text-emerald-400">54.0 kg</span>
+            <span class="text-[10px] text-slate-400 block mt-0.5">Padrão Fitdays</span>
+          </div>
+          <div class="bg-[#0C121E] p-2.5 rounded-xl border border-white/[0.05]">
+            <span class="text-[10px] text-slate-400 block">Gordura Corp.</span>
+            <span id="bodyFatPct" class="font-display font-bold text-base text-rose-400">25.4%</span>
+            <span id="bodyVisceral" class="text-[10px] text-slate-400 block mt-0.5">Visceral: 7 · IMC 25.6</span>
+          </div>
+        </div>
+
+        <div class="bg-[#0C121E] rounded-xl p-3 border border-white/[0.05]">
+          <div class="flex items-center justify-between text-[11px] text-slate-400 mb-2">
+            <span>Histórico de Peso (kg)</span>
+            <span>TMB: 1620 kcal</span>
+          </div>
+          <svg id="weightChartSvg" class="w-full h-24 overflow-visible" viewBox="0 0 300 80"></svg>
+        </div>
+      </div>
+
+      <!-- REGISTRO DE TREINO -->
+      <div class="card-surface rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-display font-bold text-base text-white">Registrar Sessão</h2>
+          <div class="flex bg-[#0C121E] p-1 rounded-xl border border-white/[0.06]">
+            <button id="workoutTypeForcaBtn" onclick="switchWorkoutFormType('forca')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">🏋️ Força</button>
+            <button id="workoutTypeEsteiraBtn" onclick="switchWorkoutFormType('esteira')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">🏃 Esteira</button>
+          </div>
+        </div>
+
+        <form id="formForca" onsubmit="saveWorkout(event, 'forca')" class="space-y-3">
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1">Divisão / Grupo Muscular</label>
+            <input type="text" id="forcaTitle" placeholder="Ex: Treino A - Peito, Ombro e Tríceps" required class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white focus:outline-none focus:border-emerald-500">
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Duração (00:00 h)</label>
+              <input type="text" inputmode="numeric" maxlength="5" id="forcaDuration" value="00:50" placeholder="00:50" oninput="maskDurationInput(this)" required class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white font-mono text-center focus:outline-none focus:border-emerald-500">
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Intensidade / RPE</label>
+              <select id="forcaRpe" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white focus:outline-none focus:border-emerald-500">
+                <option value="Moderada">Moderada</option>
+                <option value="Alta (Foco Carga)" selected>Alta (Foco Carga)</option>
+                <option value="Intensa / Falha">Intensa / Falha</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="w-full touch-target rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition active:scale-95">Salvar Treino de Musculação</button>
+        </form>
+
+        <form id="formEsteira" onsubmit="saveWorkout(event, 'esteira')" class="hidden space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Distância (km)</label>
+              <input type="number" step="0.1" id="esteiraDist" value="4.0" required class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white focus:outline-none focus:border-emerald-500">
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Duração (00:00 h)</label>
+              <input type="text" inputmode="numeric" maxlength="5" id="esteiraDuration" value="00:25" placeholder="00:25" oninput="maskDurationInput(this)" required class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white font-mono text-center focus:outline-none focus:border-emerald-500">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Velocidade Média (km/h)</label>
+              <input type="number" step="0.1" id="esteiraSpeed" value="9.6" required class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white focus:outline-none focus:border-emerald-500">
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Tiros / Protocolo</label>
+              <input type="text" id="esteiraNotes" value="4 tiros 1 min @ 12 km/h" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white focus:outline-none focus:border-emerald-500">
+            </div>
+          </div>
+          <button type="submit" class="w-full touch-target rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition active:scale-95">Salvar Sessão de Esteira / Corrida</button>
+        </form>
+      </div>
+
+      <div class="space-y-2">
+        <h3 class="font-display font-bold text-sm text-white px-1">Histórico de Sessões</h3>
+        <div id="workoutHistoryList" class="space-y-2"></div>
+      </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- ABA 4: COMPRAS E ESTOQUE (15 DIAS)                                    -->
+    <!-- ===================================================================== -->
+    <main id="tab-compras" class="hidden flex-1 px-4 pt-4 space-y-4">
+      <div class="card-surface rounded-2xl p-4 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="font-display font-bold text-base text-white">Estoque & Compras (15 dias)</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Baixa automática ao marcar refeições da ficha.</p>
+          </div>
+          <span id="stockCoveragePct" class="font-display font-bold text-sm px-2.5 py-1 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">100%</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+          <div id="stockCoverageBar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-400 transition-all duration-300" style="width: 100%"></div>
+        </div>
+        <form onsubmit="addStockItem(event)" class="flex gap-2 pt-1">
+          <input type="text" id="newStockName" placeholder="Novo item (ex: Morango)" required class="flex-1 touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-xs text-white focus:outline-none focus:border-emerald-500">
+          <input type="number" id="newStockQty" placeholder="Qtd" min="1" value="10" required class="w-16 touch-target rounded-xl bg-[#0C121E] border border-white/10 px-2 text-xs text-white text-center focus:outline-none focus:border-emerald-500">
+          <button type="submit" class="touch-target px-3.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs active:scale-95 transition">+</button>
+        </form>
+      </div>
+
+      <div class="card-surface rounded-2xl p-3.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-300">Log de Baixas Automáticas</span>
+          <button onclick="restockAll()" class="text-[11px] font-semibold text-emerald-400 hover:underline">Repor ciclo 15d</button>
+        </div>
+        <div id="stockAutoLog" class="text-[11px] text-slate-400 space-y-1 max-h-24 overflow-y-auto">
+          <p class="italic text-slate-500">Marque refeições para ver o desconto automático aqui.</p>
+        </div>
+      </div>
+
+      <div id="stockItemsList" class="space-y-2"></div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- BARRA DE NAVEGAÇÃO INFERIOR                                           -->
+    <!-- ===================================================================== -->
+    <nav class="fixed bottom-0 left-0 right-0 z-30 flex justify-center pointer-events-none">
+      <div class="w-full max-w-md glass-nav border-t border-white/[0.08] px-2 py-2 grid grid-cols-4 gap-1 pointer-events-auto">
+        <button onclick="switchTab('hoje')" id="nav-hoje" class="touch-target rounded-xl flex flex-col items-center justify-center gap-1 py-1.5 text-emerald-400 bg-emerald-500/10 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          <span class="text-[11px] font-semibold">Hoje</span>
+        </button>
+        <button onclick="switchTab('dieta')" id="nav-dieta" class="touch-target rounded-xl flex flex-col items-center justify-center gap-1 py-1.5 text-slate-400 hover:text-slate-200 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
           <span class="text-[11px] font-medium">Dieta</span>
         </button>
-
-        <button onclick="switchTab('treino')" data-tab="treino" class="nav-btn touch-target flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
-          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-          </svg>
+        <button onclick="switchTab('corpo')" id="nav-corpo" class="touch-target rounded-xl flex flex-col items-center justify-center gap-1 py-1.5 text-slate-400 hover:text-slate-200 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
           <span class="text-[11px] font-medium">Treino & Corpo</span>
         </button>
-
-        <button onclick="switchTab('compras')" data-tab="compras" class="nav-btn touch-target flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition relative">
-          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-          </svg>
+        <button onclick="switchTab('compras')" id="nav-compras" class="touch-target rounded-xl flex flex-col items-center justify-center gap-1 py-1.5 text-slate-400 hover:text-slate-200 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
           <span class="text-[11px] font-medium">Compras</span>
-          <span id="navLowStockDot" class="w-2 h-2 rounded-full bg-amber-400 absolute top-1.5 right-5"></span>
         </button>
       </div>
     </nav>
+
   </div>
 
-  <!-- ========================================================= -->
-  <!-- MODAIS & DRAWERS INTERATIVOS (SEM ALERT/CONFIRM NATIVO)   -->
-  <!-- ========================================================= -->
-
-  <!-- Modal 1: Ajustes, Google Health API, Logs & Metas -->
-  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-[#131A26] border border-white/10 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 max-h-[88vh] overflow-y-auto space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="font-display font-bold text-lg text-white">Ajustes & Integrações</h2>
-        <button onclick="closeModal('settingsModal')" class="touch-target w-9 h-9 rounded-full bg-white/[0.06] text-slate-300 flex items-center justify-center">✕</button>
+  <!-- ===================================================================== -->
+  <!-- MODAL: AJUSTES + IMPORTAR NOVA FICHA DA NUTRICIONISTA                 -->
+  <!-- ===================================================================== -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-md bg-[#111827] border border-white/10 rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-white/10">
+        <div>
+          <h2 class="font-display font-bold text-lg text-white">Ajustes & Nova Ficha</h2>
+          <p class="text-xs text-slate-400">Importar plano alimentar, metas e backup</p>
+        </div>
+        <button onclick="closeModal('settingsModal')" class="touch-target w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-slate-300">✕</button>
       </div>
 
-      <!-- Perfil & Metas -->
-      <div class="bg-[#0E141F] rounded-2xl p-3.5 border border-white/[0.06] space-y-3">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Perfil & Metas Diárias</h3>
+      <div class="grid grid-cols-2 gap-1.5 bg-[#0C121E] p-1 rounded-xl border border-white/10">
+        <button id="settingsTabImportBtn" onclick="switchSettingsSubtab('import')" class="py-2 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition">📄 Nova Ficha</button>
+        <button id="settingsTabProfileBtn" onclick="switchSettingsSubtab('profile')" class="py-2 rounded-lg text-xs font-semibold text-slate-400 transition">⚙️ Metas & Backup</button>
+      </div>
+
+      <!-- SUBABA 1: IMPORTAR NOVA FICHA -->
+      <div id="settingsSubtabImport" class="space-y-3">
+        <div class="bg-emerald-500/10 border border-emerald-500/25 rounded-2xl p-3.5 space-y-2">
+          <h3 class="font-display font-bold text-xs text-emerald-300">Atualizar Plano do Nutricionista</h3>
+          <p class="text-[11px] text-slate-300 leading-relaxed">Cole abaixo o texto da nova ficha (ex: <code class="text-emerald-300">07:00 - Café da manhã</code> seguido dos alimentos e gramas) ou envie um arquivo <code class="text-emerald-300">.txt / .json</code>.</p>
+          <div class="flex gap-2 pt-1">
+            <label class="flex-1 touch-target rounded-xl bg-[#0C121E] hover:bg-slate-900 border border-white/15 flex items-center justify-center gap-1.5 text-xs font-semibold text-white cursor-pointer">
+              <span>📂</span> Subir Arquivo (.txt / .json)
+              <input type="file" id="dietFileInput" accept=".txt,.json,.csv" onchange="handleDietFileUpload(event)" class="hidden">
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1">Nutricionista / CRN</label>
+            <input type="text" id="importNutritionistInput" value="Daiane Aquino · CRN-3 78589" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-xs text-white">
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1">Objetivo do Cardápio</label>
+            <input type="text" id="importPlanTitleInput" value="Cardápio - Definição" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-xs text-white">
+          </div>
+        </div>
+
+        <div>
+          <label class="text-[11px] text-slate-400 block mb-1">Texto da Nova Ficha (cole aqui)</label>
+          <textarea id="importRawText" rows="5" placeholder="Exemplo:&#10;06:30 - Café da manhã&#10;Pão de forma integral | 2 Fatias (50g)&#10;Ovo de galinha mexido | 2 Unidades (100g)" class="w-full rounded-xl bg-[#0C121E] border border-white/10 p-3 text-xs text-white focus:outline-none focus:border-emerald-500"></textarea>
+        </div>
+
+        <button onclick="parseNewDietText()" class="w-full touch-target rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/30 text-sky-300 font-bold text-xs transition">🔍 Ler e Gerar Prévia da Ficha</button>
+
+        <div id="importPreviewBox" class="hidden bg-[#0C121E] rounded-2xl p-3.5 border border-emerald-500/30 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-emerald-400" id="importPreviewCount">0 refeições detectadas</span>
+            <span class="text-[11px] text-slate-400" id="importPreviewTotals">0 kcal · 0g P</span>
+          </div>
+          <div id="importPreviewList" class="space-y-1.5 max-h-40 overflow-y-auto text-xs text-slate-200"></div>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="applyParsedDiet('replace')" class="touch-target rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">Substituir Dieta</button>
+            <button onclick="applyParsedDiet('merge')" class="touch-target rounded-xl bg-white/10 text-white font-semibold text-xs">Adicionar ao Plano</button>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-white/10 flex items-center justify-between">
+          <span class="text-[11px] text-slate-400">Ficha padrão carregada:</span>
+          <button onclick="restoreOriginalDaianeDiet()" class="text-[11px] font-semibold text-amber-400 hover:underline">Restaurar Ficha Dra. Daiane</button>
+        </div>
+      </div>
+
+      <!-- SUBABA 2: METAS & BACKUP -->
+      <div id="settingsSubtabProfile" class="hidden space-y-3">
+        <div class="bg-[#0C121E] rounded-2xl p-3.5 border border-white/[0.06] space-y-2.5">
+          <h3 class="font-display font-bold text-xs text-slate-300">Metas Diárias e Corporais</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Meta Calórica (kcal)</label>
+              <input type="number" id="cfgGoalKcal" value="1750" class="w-full touch-target rounded-xl bg-[#111827] border border-white/10 px-3 text-sm text-white">
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Meta Proteína (g)</label>
+              <input type="number" id="cfgGoalProt" value="155" class="w-full touch-target rounded-xl bg-[#111827] border border-white/10 px-3 text-sm text-white">
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Meta Água (ml)</label>
+              <input type="number" id="cfgWaterGoal" value="2500" class="w-full touch-target rounded-xl bg-[#111827] border border-white/10 px-3 text-sm text-white">
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Meta Peso (kg)</label>
+              <input type="number" step="0.1" id="cfgGoalWeight" value="68.0" class="w-full touch-target rounded-xl bg-[#111827] border border-white/10 px-3 text-sm text-white">
+            </div>
+          </div>
+          <button onclick="saveProfileSettings()" class="w-full touch-target rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">Salvar Metas</button>
+        </div>
+
+        <div class="bg-[#0C121E] rounded-2xl p-3.5 border border-white/[0.06] space-y-2">
+          <h3 class="font-display font-bold text-xs text-slate-300">Backup Completo (JSON)</h3>
+          <p class="text-[11px] text-slate-400">Exporte seus dados antes de limpar o navegador ou trocar de aparelho.</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="exportFullBackup()" class="touch-target rounded-xl bg-white/10 text-white font-semibold text-xs">⬇️ Exportar Backup</button>
+            <label class="touch-target rounded-xl bg-white/10 text-white font-semibold text-xs flex items-center justify-center cursor-pointer">
+              ⬆️ Restaurar JSON
+              <input type="file" accept=".json" onchange="importFullBackup(event)" class="hidden">
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDITAR SUPLEMENTOS & ALARMES -->
+  <div id="supplementsModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-md bg-[#111827] border border-white/10 rounded-t-3xl sm:rounded-3xl p-5 max-h-[88vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-white/10">
+        <div>
+          <h2 class="font-display font-bold text-base text-white">Suplementos & Lembretes</h2>
+          <p class="text-[11px] text-slate-400">Deixe horário livre ou ative o sininho 🔔</p>
+        </div>
+        <button onclick="closeModal('supplementsModal')" class="touch-target w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-slate-300">✕</button>
+      </div>
+
+      <div id="supplementsEditorList" class="space-y-2.5"></div>
+
+      <form onsubmit="addSupplementItem(event)" class="bg-[#0C121E] p-3 rounded-2xl border border-white/10 space-y-2">
+        <p class="text-[11px] font-bold text-slate-300">+ Adicionar Suplemento</p>
+        <div class="grid grid-cols-3 gap-2">
+          <input type="text" id="newSuppName" placeholder="Ex: Ômega 3" required class="col-span-2 touch-target rounded-xl bg-[#111827] border border-white/10 px-3 text-xs text-white">
+          <input type="time" id="newSuppTime" class="touch-target rounded-xl bg-[#111827] border border-white/10 px-2 text-xs text-white">
+        </div>
+        <button type="submit" class="w-full touch-target rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">Adicionar ao Checklist</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: NOVA BIOIMPEDÂNCIA -->
+  <div id="bodyModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-md bg-[#111827] border border-white/10 rounded-t-3xl sm:rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="font-display font-bold text-base text-white">Registrar Avaliação Corporal</h2>
+        <button onclick="closeModal('bodyModal')" class="touch-target w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-slate-300">✕</button>
+      </div>
+      <form onsubmit="saveBodyRecord(event)" class="space-y-3">
         <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Altura (cm)</label>
-            <input id="setHeight" type="number" value="180" class="w-full touch-target rounded-xl bg-[#131A26] border border-white/10 px-3 text-xs text-white" />
+            <label class="text-[11px] text-slate-400 block mb-1">Peso (kg)</label>
+            <input type="number" step="0.1" id="newBodyWeight" required placeholder="76.8" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white">
           </div>
           <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Meta Peso (kg)</label>
-            <input id="setGoalWeight" type="number" step="0.1" value="78.0" class="w-full touch-target rounded-xl bg-[#131A26] border border-white/10 px-3 text-xs text-white" />
+            <label class="text-[11px] text-slate-400 block mb-1">Massa Muscular (kg)</label>
+            <input type="number" step="0.1" id="newBodyMuscle" placeholder="54.2" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white">
           </div>
           <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Meta Calórica (kcal)</label>
-            <input id="setGoalKcal" type="number" value="2250" class="w-full touch-target rounded-xl bg-[#131A26] border border-white/10 px-3 text-xs text-white" />
+            <label class="text-[11px] text-slate-400 block mb-1">Gordura Corporal (%)</label>
+            <input type="number" step="0.1" id="newBodyFat" placeholder="24.8" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white">
           </div>
           <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Meta Água (ml)</label>
-            <input id="setGoalWater" type="number" step="250" value="3000" class="w-full touch-target rounded-xl bg-[#131A26] border border-white/10 px-3 text-xs text-white" />
+            <label class="text-[11px] text-slate-400 block mb-1">Gordura Visceral</label>
+            <input type="number" id="newBodyVisceral" placeholder="7" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white">
           </div>
         </div>
-        <button onclick="saveSettingsGoals()" class="touch-target w-full rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs py-2.5">Salvar Metas</button>
-      </div>
-
-      <!-- Status Google Health API -->
-      <div class="bg-[#0E141F] rounded-2xl p-3.5 border border-white/[0.06] space-y-2.5">
-        <div class="flex items-center justify-between">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Google Health / Health Connect</h3>
-          <span id="modalHealthBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">Conectado</span>
-        </div>
-        <p class="text-xs text-slate-400">Sincroniza passos, sono e calorias ativas automaticamente. Caso a API falhe, use o lançamento manual na aba Treino & Corpo.</p>
-        <div class="flex gap-2">
-          <button onclick="simulateHealthSync()" class="touch-target flex-1 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-xs font-semibold py-2">Sincronizar Agora</button>
-          <button onclick="simulateApiError()" class="touch-target px-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs font-semibold py-2">Simular Erro API</button>
-        </div>
-      </div>
-
-      <!-- Diagnóstico & Logs de Erro -->
-      <div class="bg-[#0E141F] rounded-2xl p-3.5 border border-white/[0.06] space-y-2">
-        <div class="flex items-center justify-between">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Logs de Diagnóstico (<span id="errorCountText">0</span>)</h3>
-          <div class="flex gap-2">
-            <button onclick="copyErrorLogs()" class="text-[11px] text-cyan-400 font-semibold">Copiar</button>
-            <button onclick="clearErrorLogs()" class="text-[11px] text-rose-400 font-semibold">Limpar</button>
-          </div>
-        </div>
-        <pre id="errorLogBox" class="text-[11px] text-slate-400 bg-[#0B0F17] p-2.5 rounded-xl border border-white/[0.05] max-h-24 overflow-y-auto whitespace-pre-wrap">Nenhum erro registrado na sessão.</pre>
-      </div>
-
-      <!-- Reset Demo -->
-      <button onclick="resetDemoData()" class="touch-target w-full rounded-xl bg-white/[0.06] hover:bg-white/10 text-slate-300 text-xs font-semibold py-2.5">
-        Restaurar Dados de Demonstração
-      </button>
-    </div>
-  </div>
-
-  <!-- Modal 2: Editar Dieta do Nutricionista -->
-  <div id="editDietModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-[#131A26] border border-white/10 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 max-h-[85vh] overflow-y-auto space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="font-display font-bold text-lg text-white">Editar Plano do Nutricionista</h2>
-        <button onclick="closeModal('editDietModal')" class="touch-target w-9 h-9 rounded-full bg-white/[0.06] text-slate-300 flex items-center justify-center">✕</button>
-      </div>
-      <p class="text-xs text-slate-400">Ajuste rapidamente as calorias e proteínas das refeições conforme atualização da sua consulta.</p>
-      <div id="editDietFields" class="space-y-3">
-        <!-- Preenchido via JS -->
-      </div>
-      <button onclick="saveEditedDiet()" class="touch-target w-full rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs py-3">Aplicar Alterações na Dieta</button>
-    </div>
-  </div>
-
-  <!-- Modal 3: Nova Medida Corporal -->
-  <div id="bodyMetricModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-[#131A26] border border-white/10 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="font-display font-bold text-lg text-white">Registrar Medidas Corporais</h2>
-        <button onclick="closeModal('bodyMetricModal')" class="touch-target w-9 h-9 rounded-full bg-white/[0.06] text-slate-300 flex items-center justify-center">✕</button>
-      </div>
-      <form onsubmit="saveNewBodyMetric(event)" class="space-y-3">
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Peso Atual (kg)</label>
-            <input id="inputNewWeight" type="number" step="0.1" value="81.2" required class="w-full touch-target rounded-xl bg-[#0E141F] border border-white/10 px-3 text-xs text-white" />
-          </div>
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Cintura (cm)</label>
-            <input id="inputNewWaist" type="number" step="0.5" value="83.5" required class="w-full touch-target rounded-xl bg-[#0E141F] border border-white/10 px-3 text-xs text-white" />
-          </div>
-        </div>
-        <button type="submit" class="touch-target w-full rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs py-3">Salvar Evolução</button>
+        <button type="submit" class="w-full touch-target rounded-xl bg-sky-500 text-slate-950 font-bold text-sm">Salvar Medição</button>
       </form>
     </div>
   </div>
 
-  <!-- Modal 4: Fallback Manual Google Health -->
-  <div id="healthFallbackModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-[#131A26] border border-white/10 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="font-display font-bold text-lg text-white">Lançamento Manual de Atividade</h2>
-        <button onclick="closeModal('healthFallbackModal')" class="touch-target w-9 h-9 rounded-full bg-white/[0.06] text-slate-300 flex items-center justify-center">✕</button>
-      </div>
-      <form onsubmit="saveManualHealth(event)" class="space-y-3">
-        <div class="grid grid-cols-3 gap-2">
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Passos</label>
-            <input id="manualSteps" type="number" value="9200" required class="w-full touch-target rounded-xl bg-[#0E141F] border border-white/10 px-2.5 text-xs text-white" />
-          </div>
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Sono</label>
-            <input id="manualSleep" type="text" value="7h 30m" required class="w-full touch-target rounded-xl bg-[#0E141F] border border-white/10 px-2.5 text-xs text-white" />
-          </div>
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Kcal Ativas</label>
-            <input id="manualKcal" type="number" value="540" required class="w-full touch-target rounded-xl bg-[#0E141F] border border-white/10 px-2.5 text-xs text-white" />
-          </div>
-        </div>
-        <button type="submit" class="touch-target w-full rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs py-3">Atualizar Dados do Dia</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal 5: Confirmação Segura (Substitui confirm() nativo) -->
-  <div id="confirmDialogModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-[#131A26] border border-white/10 w-full max-w-sm rounded-3xl p-5 space-y-4">
-      <h3 id="confirmTitle" class="font-display font-bold text-base text-white">Confirmar ação</h3>
-      <p id="confirmMessage" class="text-xs text-slate-300 leading-relaxed">Tem certeza?</p>
-      <div class="flex gap-2.5">
-        <button onclick="closeModal('confirmDialogModal')" class="touch-target flex-1 rounded-xl bg-white/[0.07] text-slate-300 text-xs font-semibold py-2.5">Cancelar</button>
-        <button id="confirmActionBtn" class="touch-target flex-1 rounded-xl bg-rose-500 text-white text-xs font-bold py-2.5">Confirmar</button>
+  <!-- MODAL DE CONFIRMAÇÃO -->
+  <div id="confirmDialog" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-[#111827] border border-white/10 rounded-2xl p-5 space-y-4">
+      <h3 id="confirmDialogTitle" class="font-display font-bold text-base text-white">Confirmar ação</h3>
+      <p id="confirmDialogText" class="text-xs text-slate-300 leading-relaxed">Deseja continuar?</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="closeModal('confirmDialog')" class="touch-target rounded-xl bg-white/5 text-slate-300 font-semibold text-xs">Cancelar</button>
+        <button id="confirmDialogYesBtn" class="touch-target rounded-xl bg-rose-500 text-white font-bold text-xs">Confirmar</button>
       </div>
     </div>
   </div>
 
-  <!-- Toast Notification -->
-  <div id="toastBanner" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300">
-    <div class="bg-[#1A2333] border border-emerald-500/40 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2">
-      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-      <span id="toastText">Atualizado!</span>
-    </div>
+  <!-- TOAST -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300">
+    <div id="toastInner" class="px-4 py-2.5 rounded-full bg-slate-900/95 border border-emerald-500/40 text-xs font-semibold text-emerald-300 shadow-2xl whitespace-nowrap"></div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- LÓGICA DE ESTADO, PERSISTÊNCIA & INTERAÇÕES               -->
-  <!-- ========================================================= -->
   <script>
     const STORAGE_KEY = 'rotina_fit_v2_1_state';
 
-    // Estado inicial realista pré-populado
-    const DEFAULT_STATE = {
-      goals: {
-        kcal: 2250,
-        protein: 175,
-        water: 3000,
-        heightCm: 180,
-        goalWeight: 78.0
-      },
-      waterMl: 1750,
-      supplements: [
-        { id: 'creatina', name: 'Creatina 5g', time: '08:00', done: true },
-        { id: 'pretreino', name: 'Pré-treino + Banana', time: '11:30', done: true },
-        { id: 'whey15', name: 'Whey 15h', time: '15:00', done: false },
-        { id: 'whey21', name: 'Whey 21h', time: '21:00', done: false }
-      ],
-      meals: [
-        {
-          id: 'cafe',
-          title: 'Café da Manhã',
-          time: '07:30',
-          kcal: 480,
-          protein: 36,
-          checked: true,
-          items: '3 ovos mexidos, 2 fatias pão integral, 1 mamão papaia, café sem açúcar',
-          deductions: [
-            { invId: 'ovos', amount: 3, label: '3 ovos' },
-            { invId: 'pao', amount: 2, label: '2 fatias pão' }
-          ]
-        },
-        {
-          id: 'almoco',
-          title: 'Almoço Pós-Treino',
-          time: '13:00',
-          kcal: 740,
-          protein: 56,
-          checked: true,
-          items: '180g peito de frango grelhado, 180g arroz integral, 100g feijão, salada verde + azeite',
-          deductions: [
-            { invId: 'frango', amount: 0.18, label: '180g frango' },
-            { invId: 'arroz', amount: 0.18, label: '180g arroz' }
-          ]
-        },
-        {
-          id: 'lanche',
-          title: 'Lanche da Tarde',
-          time: '16:30',
-          kcal: 390,
-          protein: 33,
-          checked: false,
-          items: '1 dose Whey Protein, 40g aveia em flocos, 1 banana prata',
-          deductions: [
-            { invId: 'whey', amount: 1, label: '1 dose whey' },
-            { invId: 'banana', amount: 1, label: '1 banana' }
-          ]
-        },
-        {
-          id: 'jantar',
-          title: 'Jantar & Ceia Leve',
-          time: '20:30',
-          kcal: 640,
-          protein: 50,
-          checked: false,
-          items: '160g patinho moído ou tilápia, 150g batata doce, legumes no vapor',
-          deductions: [
-            { invId: 'patinho', amount: 0.16, label: '160g patinho' }
-          ]
-        }
-      ],
-      inventory: [
-        { id: 'frango', name: 'Peito de Frango', category: 'proteinas', current: 2.1, initial: 3.0, unit: 'kg' },
-        { id: 'ovos', name: 'Ovos Brancos (cartela)', category: 'proteinas', current: 9, initial: 45, unit: 'un' },
-        { id: 'patinho', name: 'Patinho Moído', category: 'proteinas', current: 1.6, initial: 2.0, unit: 'kg' },
-        { id: 'arroz', name: 'Arroz Integral', category: 'carboidratos', current: 2.2, initial: 3.0, unit: 'kg' },
-        { id: 'banana', name: 'Banana Prata', category: 'carboidratos', current: 3, initial: 15, unit: 'un' },
-        { id: 'pao', name: 'Pão Integral (fatias)', category: 'carboidratos', current: 18, initial: 30, unit: 'un' },
-        { id: 'whey', name: 'Whey Concentrado (doses)', category: 'suplementos', current: 22, initial: 30, unit: 'doses' },
-        { id: 'creatina', name: 'Creatina Monohidratada', category: 'suplementos', current: 25, initial: 30, unit: 'doses' }
-      ],
-      deductionLogs: [
-        { time: '13:05', text: 'Almoço marcado → -180g Peito de Frango, -180g Arroz Integral' },
-        { time: '07:40', text: 'Café da Manhã marcado → -3 Ovos, -2 fatias Pão Integral' }
-      ],
-      workouts: [
-        { id: 1, type: 'forca', title: 'Treino A • Peito, Ombro & Tríceps', detail: '00:55 h • Supino reto 35kg/lado, Desenv. halter 22kg', date: 'Ontem' },
-        { id: 2, type: 'esteira', title: 'Esteira • 4.8 km em 00:30 h', detail: '9.6 km/h • Com 4 tiros de 1 min a 13.5 km/h', date: 'Anteontem' }
-      ],
-      todayWorkoutDone: false,
-      weightHistory: [
-        { label: 'S1', weight: 83.2 },
-        { label: 'S2', weight: 82.8 },
-        { label: 'S3', weight: 82.5 },
-        { label: 'S4', weight: 82.0 },
-        { label: 'S5', weight: 81.7 },
-        { label: 'Hoje', weight: 81.4 }
-      ],
-      waistCm: 84.0,
-      health: {
-        connected: true,
-        steps: 8420,
-        sleep: '7h 15m',
-        activeKcal: 480
-      },
-      errorLogs: []
-    };
-
-    let state = loadState();
-    let currentInventoryFilter = 'todos';
-
-    function loadState() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) return JSON.parse(saved);
-      } catch (e) {
-        console.error('Erro ao carregar localStorage', e);
-      }
-      return JSON.parse(JSON.stringify(DEFAULT_STATE));
-    }
-
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        console.error('Erro ao salvar localStorage', e);
-      }
-      renderAll();
-    }
-
-    function showToast(msg) {
-      const toast = document.getElementById('toastBanner');
-      document.getElementById('toastText').textContent = msg;
-      toast.classList.remove('opacity-0', '-translate-y-2');
-      toast.classList.add('opacity-100', 'translate-y-0');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => {
-        toast.classList.remove('opacity-100', 'translate-y-0');
-        toast.classList.add('opacity-0', '-translate-y-2');
-      }, 2400);
-    }
-
-    // Navegação entre abas principais
-    function switchTab(tabName) {
-      ['hoje', 'dieta', 'treino', 'compras'].forEach(t => {
-        const el = document.getElementById(`tab-${t}`);
-        if (t === tabName) {
-          el.classList.remove('hidden');
-        } else {
-          el.classList.add('hidden');
-        }
-      });
-
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const isTarget = btn.dataset.tab === tabName;
-        btn.classList.toggle('text-emerald-400', isTarget);
-        btn.classList.toggle('text-slate-400', !isTarget);
-        const label = btn.querySelector('span');
-        if (label) {
-          label.classList.toggle('font-bold', isTarget);
-          label.classList.toggle('font-medium', !isTarget);
-        }
-      });
-    }
-
-    // Hidratação
-    function addWater(ml) {
-      state.waterMl = Math.min(state.waterMl + ml, 6000);
-      saveState();
-      showToast(`+${ml}ml de água registrados 💧`);
-    }
-
-    // Toggle Suplemento
-    function toggleSupplement(id) {
-      const supp = state.supplements.find(s => s.id === id);
-      if (!supp) return;
-      supp.done = !supp.done;
-      saveState();
-      showToast(supp.done ? `${supp.name} concluído!` : `${supp.name} desmarcado`);
-    }
-
-    // Toggle Refeição + Baixa Automática no Estoque de 15 dias
-    function toggleMeal(mealId) {
-      const meal = state.meals.find(m => m.id === mealId);
-      if (!meal) return;
-
-      meal.checked = !meal.checked;
-      const nowStr = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-
-      if (meal.deductions && meal.deductions.length > 0) {
-        const affectedNames = [];
-        meal.deductions.forEach(ded => {
-          const item = state.inventory.find(i => i.id === ded.invId);
-          if (item) {
-            if (meal.checked) {
-              item.current = Math.max(0, +(item.current - ded.amount).toFixed(2));
-              affectedNames.push(`-${ded.label}`);
-            } else {
-              item.current = +(item.current + ded.amount).toFixed(2);
-              affectedNames.push(`+${ded.label}`);
-            }
+    // FICHA OFICIAL: DRA. DAIANE AQUINO (CRN-3 78589)
+    const DAIANE_DEFAULT_MEALS = [
+      {
+        id: 'm_pre_padrao',
+        variantGroup: 'pre_treino',
+        variantKey: 'padrao',
+        time: '05:30',
+        name: 'Pré-treino (Padrão)',
+        tardeTime: '06:30',
+        tardeName: 'Café da Manhã (Padrão)',
+        done: false,
+        items: [
+          {
+            selectedIdx: 0,
+            stockKey: 'Pão de forma / integral',
+            options: [
+              { label: 'Pão de forma (2 fatias · 50g)', kcal: 125, prot: 4 },
+              { label: 'Pão de forma integral (2 fatias · 50g)', kcal: 120, prot: 5 },
+              { label: 'Pão francês (1 unid · 50g)', kcal: 135, prot: 4 },
+              { label: 'Goma de tapioca (3 col. sopa · 45g)', kcal: 110, prot: 0 },
+              { label: 'Torrada integral (4 unid · 40g)', kcal: 140, prot: 4 },
+              { label: 'Rap10 integral (1 unid · 40g)', kcal: 115, prot: 3 }
+            ]
+          },
+          {
+            selectedIdx: 0,
+            stockKey: 'Requeijão Light / Ricota',
+            options: [
+              { label: 'Requeijão Cremoso Light (1 col. sopa · 15g)', kcal: 28, prot: 2 },
+              { label: 'Creme de ricota light (2 col. sopa · 40g)', kcal: 45, prot: 4 },
+              { label: 'Queijo minas frescal (1 fatia peq · 20g)', kcal: 48, prot: 4 }
+            ]
+          },
+          {
+            selectedIdx: 0,
+            stockKey: null,
+            options: [
+              { label: 'Chá (1 xícara · 200ml)', kcal: 0, prot: 0 },
+              { label: 'Café sem açúcar (0.5 xícara · 100ml)', kcal: 2, prot: 0 },
+              { label: 'Café com leite desnatado (200ml)', kcal: 55, prot: 5 }
+            ]
+          },
+          {
+            selectedIdx: 0,
+            stockKey: 'Banana / Frutas',
+            options: [
+              { label: 'Banana (1 unid grande · 100g)', kcal: 92, prot: 1 }
+            ]
+          },
+          {
+            selectedIdx: 0,
+            stockKey: 'Leite desnatado em pó',
+            options: [
+              { label: 'Leite de vaca desnatado em pó (1 col. sopa · 10g)', kcal: 35, prot: 3.5 }
+            ]
           }
-        });
-
-        if (affectedNames.length > 0) {
-          state.deductionLogs.unshift({
-            time: nowStr,
-            text: meal.checked
-              ? `${meal.title} marcado → ${affectedNames.join(', ')}`
-              : `${meal.title} estornado → ${affectedNames.join(', ')}`
-          });
-          state.deductionLogs = state.deductionLogs.slice(0, 6);
-        }
-      }
-
-      saveState();
-      showToast(meal.checked ? `${meal.title} registrado (+${meal.kcal} kcal)` : `${meal.title} desmarcado`);
-    }
-
-    // Limpar marcações do dia com confirmação segura
-    function confirmClearDayMeals() {
-      document.getElementById('confirmTitle').textContent = 'Limpar marcações de hoje?';
-      document.getElementById('confirmMessage').textContent = 'Todas as refeições marcadas hoje serão desmarcadas e os ingredientes descontados voltarão para o estoque de 15 dias.';
-      const btn = document.getElementById('confirmActionBtn');
-      btn.onclick = () => {
-        state.meals.forEach(m => {
-          if (m.checked) {
-            m.checked = false;
-            if (m.deductions) {
-              m.deductions.forEach(ded => {
-                const item = state.inventory.find(i => i.id === ded.invId);
-                if (item) item.current = +(item.current + ded.amount).toFixed(2);
-              });
-            }
+        ]
+      },
+      {
+        id: 'm_pre_salgada',
+        variantGroup: 'pre_treino',
+        variantKey: 'salgada',
+        time: '05:30',
+        name: 'Pré-treino (Opção Salgada)',
+        tardeTime: '06:30',
+        tardeName: 'Café da Manhã (Opção Salgada)',
+        done: false,
+        items: [
+          {
+            selectedIdx: 0,
+            stockKey: 'Saladas e Legumes',
+            options: [
+              { label: 'Alface / tomate / cenoura (À vontade)', kcal: 20, prot: 1 }
+            ]
+          },
+          {
+            selectedIdx: 0,
+            stockKey: 'Pão de forma / integral',
+            options: [
+              { label: 'Pão de forma integral (2 fatias · 50g)', kcal: 120, prot: 5 },
+              { label: 'Pão de forma (2 fatias · 50g)', kcal: 125, prot: 4 },
+              { label: 'Pão francês (1 unid · 50g)', kcal: 135, prot: 4 },
+              { label: 'Goma de tapioca (3 col. sopa · 45g)', kcal: 110, prot: 0 },
+              { label: 'Torrada integral (4 unid · 40g)', kcal: 140, prot: 4 },
+              { label: 'Rap10 integral (1 unid · 40g)', kcal: 115, prot: 3 }
+            ]
+          },
+          {
+            selectedIdx: 0,
+            stockKey: 'Requeijão Light / Ricota',
+            options: [
+              { label: 'Requeijão Cremoso Light (1 col. sopa · 15g)', kcal: 28, prot: 2 },
+              { label: 'Creme de ricota light (2 col. sopa · 40g)', kcal: 45, prot: 4 },
+              { label: 'Queijo minas frescal (1 fatia peq · 20g)', kcal: 48, prot: 4 }
+            ]
+          },
+          {
+            selectedIdx: 0,
+            stockKey: 'Ovos de galinha (unid)',
+            options: [
+              { label: 'Ovo de galinha mexido/cozido (2 unid · 100g)', kcal: 145, prot: 12 },
+              { label: 'Atum sólido ao natural (6 col. sopa · 120g)', kcal: 132, prot: 28 },
+              { label: 'Frango desfiado (5 col. sopa · 100g)', kcal: 159, prot: 31 },
+              { label: 'Patinho moído (3 col. sopa · 75g)', kcal: 164, prot: 26 }
+            ]
           }
-        });
-        state.deductionLogs.unshift({
-          time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-          text: 'Marcações do dia limpas • Estoque restaurado'
-        });
-        closeModal('confirmDialogModal');
-        saveState();
-        showToast('Marcações limpas e estoque reposto');
+        ]
+      },
+      {
+        id: 'm_pos_treino',
+        time: '08:00',
+        name: 'Pós-treino',
+        tardeTime: '09:30',
+        tardeName: 'Lanche da Manhã',
+        done: false,
+        items: [
+          {
+            selectedIdx: 0,
+            stockKey: 'Iogurte Zero (potes/copos)',
+            options: [
+              { label: 'Iogurte Zero (1 copo · 200ml)', kcal: 78, prot: 8 },
+              { label: 'Iogurte Grego Zero (1 pote · 90g)', kcal: 54, prot: 7 },
+              { label: 'Iogurte natural desnatado (100g)', kcal: 45, prot: 4.5 },
+              { label: 'Iogurte Corpus Líquido Zero (170ml)', kcal: 62, prot: 6 },
+              { label: 'Leite desnatado UHT (200ml)', kcal: 65, prot: 6.5 }
+            ]
+          },
+          {
+            selectedIdx: 0,
+            stockKey: 'Whey Protein (doses)',
+            options: [
+              { label: 'Whey protein concentrado (0.5 medidor · 15g)', kcal: 60, prot: 12 }
+            ]
+          },
+          {
+            selectedIdx: 0,
+            stockKey: 'Banana / Frutas',
+            options: [
+              { label: 'Uva (10 unid médias · 100g)', kcal: 69, prot: 0.7 },
+              { label: 'Banana (1 unid peq · 40g)', kcal: 38, prot: 0.5 },
+              { label: 'Morango (8 unid grandes · 160g)', kcal: 48, prot: 1.1 },
+              { label: 'Melão (2 fatias · 180g) / Melancia (150g)', kcal: 50, prot: 1 },
+              { label: 'Mamão (125g) / Laranja (90g) / Maçã (80g)', kcal: 46, prot: 0.6 },
+              { label: 'Abacate (60g)', kcal: 96, prot: 1.2 }
+            ]
+          },
+          {
+            selectedIdx: 0,
+            stockKey: 'Aveia / Farelo / Sementes',
+            options: [
+              { label: 'Farelo de aveia (1.5 col. sopa · 15g)', kcal: 52, prot: 2.5 },
+              { label: 'Aveia (1 col. sopa cheia · 15g)', kcal: 56, prot: 2.2 },
+              { label: 'Granola (1 col. sopa · 15g)', kcal: 62, prot: 1.5 },
+              { label: 'Linhaça / Chia (15g) ou Psyllium (10g)', kcal: 68, prot: 2.5 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'm_almoco',
+        time: '12:00',
+        name: 'Almoço',
+        tardeTime: '12:00',
+        tardeName: 'Almoço',
+        done: false,
+        items: [
+          {
+            selectedIdx: 0,
+            stockKey: 'Saladas e Legumes',
+            options: [
+              { label: 'Salada de folhas + legumes (mín. 100g)', kcal: 35, prot: 1.5 }
+            ]
+          },
+          {
+            selectedIdx: 0,
+            stockKey: null,
+            options: [
+              { label: 'Azeite de oliva extravirgem (1 col. chá · 2ml)', kcal: 18, prot: 0 }
+            ]
+          },
+          {
+            selectedIdx: 0,
+            stockKey: 'Arroz / Tubérculos (porções)',
+            options: [
+              { label: 'Arroz branco/integral cozido (4 col. sopa · 100g)', kcal: 128, prot: 2.5 },
+              { label: 'Batata doce cozida (140g) / assada (100g)', kcal: 112, prot: 1.5 },
+              { label: 'Batata inglesa assada (150g) / cozida (240g)', kcal: 125, prot: 2.5 },
+              { label: 'Mandioquinha (180g) / Mandioca cozida (105g)', kcal: 130, prot: 1.2 },
+              { label: 'Macarrão integral cozido (2 col. servir · 100g)', kcal: 124, prot: 4.5 },
+              { label: 'Abóbora cabotian cozida (255g) / Milho (100g)', kcal: 105, prot: 2.5 }
+            ]
+          },
+          {
+            selectedIdx: 0,
+            stockKey: 'Feijão / Leguminosas (porções)',
+            options: [
+              { label: 'Feijão carioca cozido (1 concha cheia · 100g)', kcal: 76, prot: 4.8 },
+              { label: 'Feijão preto/fradinho/branco (5 col. · 100g)', kcal: 77, prot: 4.8 },
+              { label: 'Lentilha cozida (75g) / Grão de bico (50g)', kcal: 82, prot: 5.5 },
+              { label: 'Ervilha cozida (2.5 col. sopa · 62.5g)', kcal: 52, prot: 3.4 }
+            ]
+          },
+          {
+            selectedIdx: 0,
+            stockKey: 'Filé de frango / Carnes (porções)',
+            options: [
+              { label: 'Filé de frango grelhado (120g)', kcal: 190, prot: 37 },
+              { label: 'Carne magra (patinho/alcatra/filé · 110g)', kcal: 215, prot: 34 },
+              { label: 'Filé de peixe assado/grelhado (190g)', kcal: 185, prot: 38 },
+              { label: 'Atum sólido ao natural (1.5 lata · 180g)', kcal: 198, prot: 42 },
+              { label: 'Coxa/Sobrecoxa s/ pele (90g) / Lombo (90g)', kcal: 185, prot: 26 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'm_lanche1',
+        time: '15:00',
+        name: 'Lanche 1',
+        tardeTime: '15:00',
+        tardeName: 'Lanche 1 (Base Pré-Tarde)',
+        done: false,
+        items: [
+          {
+            selectedIdx: 0,
+            stockKey: 'Iogurte Zero (potes/copos)',
+            options: [
+              { label: 'Iogurte Zero (1 copo · 200ml)', kcal: 78, prot: 8 },
+              { label: 'Leite de vaca desnatado UHT (200ml)', kcal: 65, prot: 6.5 },
+              { label: 'Leite desnatado em pó (2 col. sopa · 20g)', kcal: 70, prot: 7 }
+            ]
+          },
+          {
+            selectedIdx: 0,
+            stockKey: 'Whey Protein (doses)',
+            options: [
+              { label: 'Whey protein concentrado (1 medidor · 30g)', kcal: 120, prot: 24 }
+            ]
+          },
+          {
+            selectedIdx: 0,
+            stockKey: 'Banana / Frutas',
+            options: [
+              { label: 'Morango (8 unid grandes · 160g)', kcal: 48, prot: 1.1 },
+              { label: 'Banana (1 unid peq · 40g)', kcal: 38, prot: 0.5 },
+              { label: 'Uva (10 unid médias · 100g)', kcal: 69, prot: 0.7 },
+              { label: 'Melão (180g) / Melancia (150g) / Mamão (125g)', kcal: 50, prot: 0.9 },
+              { label: 'Maçã (80g) / Kiwi (75g) / Laranja (90g)', kcal: 45, prot: 0.6 },
+              { label: 'Abacate (60g)', kcal: 96, prot: 1.2 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'm_lanche2',
+        time: '18:00',
+        name: 'Lanche 2',
+        tardeTime: '18:00',
+        tardeName: 'Pré / Pós-treino (18h)',
+        tardeHighlight: 'TREINO 18H',
+        done: false,
+        items: [
+          {
+            selectedIdx: 0,
+            stockKey: null,
+            options: [
+              { label: 'Água (1 copo médio · 200ml)', kcal: 0, prot: 0 }
+            ]
+          },
+          {
+            selectedIdx: 0,
+            stockKey: 'Whey Protein (doses)',
+            options: [
+              { label: 'Whey protein concentrado (1 medidor · 30g)', kcal: 120, prot: 24 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'm_jantar',
+        time: '20:00',
+        name: 'Jantar',
+        tardeTime: '20:00',
+        tardeName: 'Jantar (Pós-treino)',
+        tardeHighlight: 'PÓS-TREINO',
+        done: false,
+        items: [
+          {
+            selectedIdx: 0,
+            stockKey: 'Saladas e Legumes',
+            options: [
+              { label: 'Salada de folhas + legumes (mín. 100g)', kcal: 35, prot: 1.5 }
+            ]
+          },
+          {
+            selectedIdx: 0,
+            stockKey: null,
+            options: [
+              { label: 'Azeite de oliva extravirgem (1 col. chá · 2ml)', kcal: 18, prot: 0 }
+            ]
+          },
+          {
+            selectedIdx: 0,
+            stockKey: 'Atum sólido ao natural (latas)',
+            options: [
+              { label: 'Atum sólido ao natural (1 lata · 120g)', kcal: 132, prot: 28 },
+              { label: 'Filé de frango grelhado (1 bife grande · 100g)', kcal: 159, prot: 31 },
+              { label: 'Carne magra grelhada/assada (90g)', kcal: 175, prot: 28 },
+              { label: 'Ovo de galinha cozido (2 unid · 100g)', kcal: 145, prot: 12 },
+              { label: 'Filé de peixe assado/grelhado (150g)', kcal: 146, prot: 30 },
+              { label: 'Filé Mignon Suíno (90g) / Lombo (80g)', kcal: 165, prot: 25 }
+            ]
+          }
+        ]
+      }
+    ];
+
+    function getDefaultState() {
+      return {
+        nutritionist: 'Daiane Aquino · CRN-3 78589',
+        planTitle: 'Cardápio - Definição',
+        profile: { height: 174, goalWeight: 68.0, goalKcal: 1750, goalProt: 155, waterGoal: 2500 },
+        workoutPeriod: 'tarde', // 'tarde' (18h) ou 'manha' (05h)
+        weeklySchedule: [
+          { day: 'Dom', status: 'descanso' },
+          { day: 'Seg', status: 'treino' },
+          { day: 'Ter', status: 'treino' },
+          { day: 'Qua', status: 'descanso' },
+          { day: 'Qui', status: 'treino' },
+          { day: 'Sex', status: 'treino' },
+          { day: 'Sáb', status: 'treino' }
+        ],
+        preWorkoutMode: 'padrao',
+        waterMl: 0,
+        supplements: [
+          { id: 's1', name: 'Creatina 5g', time: '', alarm: false, done: false },
+          { id: 's2', name: 'Whey 0,5 dose', time: '09:30', alarm: false, done: false },
+          { id: 's3', name: 'Whey 15h', time: '15:00', alarm: false, done: false },
+          { id: 's4', name: 'Whey 18h', time: '18:00', alarm: true, done: false }
+        ],
+        meals: JSON.parse(JSON.stringify(DAIANE_DEFAULT_MEALS)),
+        workouts: [],
+        bodyHistory: [
+          { date: '04/05/2026', weight: 77.6, muscle: 54.0, fat: 25.4, visceral: 7, bmi: 25.6, bmr: 1620 }
+        ],
+        stock: [
+          { id: 'st1', name: 'Whey Protein (doses)', total: 40, remaining: 40, unit: 'doses' },
+          { id: 'st2', name: 'Iogurte Zero (potes/copos)', total: 30, remaining: 30, unit: 'unid' },
+          { id: 'st3', name: 'Filé de frango / Carnes (porções)', total: 15, remaining: 15, unit: 'porções' },
+          { id: 'st4', name: 'Atum sólido ao natural (latas)', total: 15, remaining: 15, unit: 'latas' },
+          { id: 'st5', name: 'Pão de forma / integral', total: 15, remaining: 15, unit: 'porções' },
+          { id: 'st6', name: 'Requeijão Light / Ricota', total: 15, remaining: 15, unit: 'porções' },
+          { id: 'st7', name: 'Ovos de galinha (unid)', total: 30, remaining: 30, unit: 'ovos' },
+          { id: 'st8', name: 'Banana / Frutas', total: 30, remaining: 30, unit: 'porções' },
+          { id: 'st9', name: 'Arroz / Tubérculos (porções)', total: 15, remaining: 15, unit: 'porções' },
+          { id: 'st10', name: 'Feijão / Leguminosas (porções)', total: 15, remaining: 15, unit: 'porções' },
+          { id: 'st11', name: 'Saladas e Legumes', total: 30, remaining: 30, unit: 'porções' },
+          { id: 'st12', name: 'Aveia / Farelo / Sementes', total: 15, remaining: 15, unit: 'porções' },
+          { id: 'st13', name: 'Leite desnatado em pó', total: 15, remaining: 15, unit: 'porções' }
+        ],
+        stockLogs: []
       };
-      document.getElementById('confirmDialogModal').classList.remove('hidden');
     }
 
-    // Treinos: Alternar modo e salvar
-    function switchWorkoutMode(mode) {
-      const isForca = mode === 'forca';
-      document.getElementById('formForca').classList.toggle('hidden', !isForca);
-      document.getElementById('formEsteira').classList.toggle('hidden', isForca);
-
-      const btnF = document.getElementById('segBtnForca');
-      const btnE = document.getElementById('segBtnEsteira');
-      if (isForca) {
-        btnF.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition';
-        btnE.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
-      } else {
-        btnE.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950 transition';
-        btnF.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+    function loadAppState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        const parsed = JSON.parse(raw);
+        const def = getDefaultState();
+        return {
+          ...def,
+          ...parsed,
+          profile: { ...def.profile, ...(parsed.profile || {}) },
+          weeklySchedule: Array.isArray(parsed.weeklySchedule) && parsed.weeklySchedule.length === 7 ? parsed.weeklySchedule : def.weeklySchedule,
+          supplements: Array.isArray(parsed.supplements) && parsed.supplements.length ? parsed.supplements : def.supplements,
+          meals: Array.isArray(parsed.meals) && parsed.meals.length ? parsed.meals : def.meals,
+          stock: Array.isArray(parsed.stock) && parsed.stock.length ? parsed.stock : def.stock,
+          bodyHistory: Array.isArray(parsed.bodyHistory) && parsed.bodyHistory.length ? parsed.bodyHistory : def.bodyHistory
+        };
+      } catch (e) {
+        return getDefaultState();
       }
     }
 
-    function openWorkoutQuickModal(mode) {
-      switchTab('treino');
-      switchWorkoutMode(mode);
+    let appState = loadAppState();
+    let currentTab = 'hoje';
+    let todayMealsFilter = 'all';
+    let expandedMealIds = {};
+    let parsedImportDraft = null;
+    let lastAlarmMinuteTriggered = '';
+
+    function saveAppState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {}
+      renderUI();
     }
 
-    // Máscara inteligente HH:MM (ex.: digitar '50' -> '00:50', '115' -> '01:15')
-    function applyDurationMask(input) {
-      const digits = input.value.replace(/\D/g, '').slice(0, 4);
-      if (!digits) {
-        input.value = '';
+    function getActiveMeals() {
+      return appState.meals.filter(m => {
+        if (m.variantGroup === 'pre_treino') {
+          return m.variantKey === appState.preWorkoutMode;
+        }
+        return true;
+      });
+    }
+
+    function getMealDisplayMeta(meal) {
+      const isTarde = appState.workoutPeriod === 'tarde';
+      return {
+        time: isTarde && meal.tardeTime ? meal.tardeTime : meal.time,
+        name: isTarde && meal.tardeName ? meal.tardeName : meal.name,
+        highlight: isTarde && meal.tardeHighlight ? meal.tardeHighlight : ''
+      };
+    }
+
+    function getMealTotals(meal) {
+      let kcal = 0;
+      let prot = 0;
+      meal.items.forEach(it => {
+        const opt = it.options[it.selectedIdx] || it.options[0];
+        if (opt) {
+          kcal += Number(opt.kcal || 0);
+          prot += Number(opt.prot || 0);
+        }
+      });
+      return { kcal: Math.round(kcal), prot: Math.round(prot * 10) / 10 };
+    }
+
+    // NAVEGAÇÃO
+    function switchTab(tab) {
+      currentTab = tab;
+      ['hoje', 'dieta', 'corpo', 'compras'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        const navBtn = document.getElementById(`nav-${t}`);
+        if (t === tab) {
+          navBtn.className = 'touch-target rounded-xl flex flex-col items-center justify-center gap-1 py-1.5 text-emerald-400 bg-emerald-500/10 transition';
+        } else {
+          navBtn.className = 'touch-target rounded-xl flex flex-col items-center justify-center gap-1 py-1.5 text-slate-400 hover:text-slate-200 transition';
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // PERÍODO DO TREINO (MANHÃ 05H vs TARDE 18H)
+    function setWorkoutPeriod(period) {
+      appState.workoutPeriod = period;
+      if (period === 'tarde') {
+        appState.supplements = appState.supplements.map(s => {
+          if (s.id === 's2') return { ...s, time: '09:30' };
+          if (s.id === 's4') return { ...s, time: '18:00' };
+          return s;
+        });
+      } else {
+        appState.supplements = appState.supplements.map(s => {
+          if (s.id === 's2') return { ...s, time: '08:00' };
+          if (s.id === 's4') return { ...s, time: '18:00' };
+          return s;
+        });
+      }
+      saveAppState();
+      showToast(period === 'tarde' ? '🌇 Treino à Tarde (18h) ativado' : '☀️ Treino de Manhã (05h) ativado');
+    }
+
+    // MINI CALENDÁRIO SEMANAL (DOM A SÁB)
+    function cycleWeekDayStatus(idx) {
+      if (!appState.weeklySchedule || !appState.weeklySchedule[idx]) return;
+      const order = ['treino', 'descanso', 'livre'];
+      const cur = appState.weeklySchedule[idx].status || 'livre';
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      appState.weeklySchedule[idx].status = next;
+      saveAppState();
+      const label = next === 'treino' ? '⚡ Treino' : (next === 'descanso' ? '💤 Descanso' : '— Livre');
+      showToast(`${appState.weeklySchedule[idx].day}: ${label}`);
+    }
+
+    // ÁGUA
+    function addWater(ml) {
+      appState.waterMl = Math.min(6000, appState.waterMl + ml);
+      saveAppState();
+      showToast(`+${ml} ml de água registrados`);
+    }
+
+    // SUPLEMENTOS & ALARMES
+    function toggleSupplement(id) {
+      const s = appState.supplements.find(x => x.id === id);
+      if (!s) return;
+      s.done = !s.done;
+      saveAppState();
+    }
+
+    function openSupplementsEditor() {
+      renderSupplementsEditor();
+      document.getElementById('supplementsModal').classList.remove('hidden');
+    }
+
+    function renderSupplementsEditor() {
+      const container = document.getElementById('supplementsEditorList');
+      container.innerHTML = appState.supplements.map((s, idx) => `
+        <div class="bg-[#0C121E] p-3 rounded-2xl border border-white/[0.07] space-y-2">
+          <div class="flex items-center gap-2">
+            <input type="text" value="${s.name}" onchange="updateSupplementField(${idx}, 'name', this.value)" class="flex-1 rounded-xl bg-[#111827] border border-white/10 px-2.5 py-2 text-xs text-white font-medium">
+            <button onclick="removeSupplementItem(${idx})" aria-label="Remover" class="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-400 text-xs font-bold">✕</button>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] text-slate-400">Horário:</span>
+              <input type="time" value="${s.time || ''}" onchange="updateSupplementField(${idx}, 'time', this.value)" class="rounded-lg bg-[#111827] border border-white/10 px-2 py-1 text-xs text-white">
+              ${s.time ? `<button onclick="updateSupplementField(${idx}, 'time', '')" class="text-[10px] text-slate-400 hover:text-white underline">Deixar livre</button>` : `<span class="text-[10px] text-emerald-400 font-medium">Sem horário fixo</span>`}
+            </div>
+            <button onclick="toggleSupplementAlarm(${idx})" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition ${s.alarm ? 'bg-amber-500/20 border-amber-500/40 text-amber-300' : 'bg-white/5 border-white/10 text-slate-400'}">
+              ${s.alarm ? '🔔 Alarme ON' : '🔕 Sem alarme'}
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updateSupplementField(idx, field, val) {
+      if (!appState.supplements[idx]) return;
+      appState.supplements[idx][field] = val.trim();
+      if (field === 'time' && !val) {
+        appState.supplements[idx].alarm = false;
+      }
+      saveAppState();
+      renderSupplementsEditor();
+    }
+
+    function toggleSupplementAlarm(idx) {
+      const s = appState.supplements[idx];
+      if (!s) return;
+      if (!s.time) {
+        s.time = '12:00';
+      }
+      s.alarm = !s.alarm;
+      saveAppState();
+      renderSupplementsEditor();
+      if (s.alarm) playChimeSound();
+    }
+
+    function addSupplementItem(e) {
+      e.preventDefault();
+      const name = document.getElementById('newSuppName').value.trim();
+      const time = document.getElementById('newSuppTime').value;
+      if (!name) return;
+      appState.supplements.push({
+        id: 'supp_' + Date.now(),
+        name,
+        time: time || '',
+        alarm: Boolean(time),
+        done: false
+      });
+      document.getElementById('newSuppName').value = '';
+      document.getElementById('newSuppTime').value = '';
+      saveAppState();
+      renderSupplementsEditor();
+      showToast('Suplemento adicionado!');
+    }
+
+    function removeSupplementItem(idx) {
+      appState.supplements.splice(idx, 1);
+      saveAppState();
+      renderSupplementsEditor();
+    }
+
+    function playChimeSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.45);
+      } catch (e) {}
+    }
+
+    function checkSupplementAlarms() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const currentHM = `${hh}:${mm}`;
+      if (lastAlarmMinuteTriggered === currentHM) return;
+
+      const due = appState.supplements.filter(s => s.alarm && !s.done && s.time === currentHM);
+      if (due.length > 0) {
+        lastAlarmMinuteTriggered = currentHM;
+        playChimeSound();
+        showToast(`🔔 Hora do suplemento: ${due.map(d => d.name).join(', ')}`);
+      }
+    }
+    setInterval(checkSupplementAlarms, 15000);
+
+    // REFEIÇÕES & SUBSTITUIÇÕES
+    function setPreWorkoutMode(mode) {
+      appState.preWorkoutMode = mode;
+      saveAppState();
+    }
+
+    function setTodayMealsFilter(filter) {
+      todayMealsFilter = filter;
+      renderUI();
+    }
+
+    function toggleMealExpand(mealId) {
+      expandedMealIds[mealId] = !expandedMealIds[mealId];
+      renderUI();
+    }
+
+    function changeItemSubstitution(mealId, itemIdx, newOptIdx) {
+      const meal = appState.meals.find(m => m.id === mealId);
+      if (!meal || !meal.items[itemIdx]) return;
+      meal.items[itemIdx].selectedIdx = parseInt(newOptIdx, 10);
+      saveAppState();
+      showToast('Substituição aplicada na refeição');
+    }
+
+    function toggleMealDone(mealId) {
+      const meal = appState.meals.find(m => m.id === mealId);
+      if (!meal) return;
+      meal.done = !meal.done;
+      const meta = getMealDisplayMeta(meal);
+
+      const usedKeys = new Set();
+      meal.items.forEach(it => {
+        if (it.stockKey) usedKeys.add(it.stockKey);
+      });
+
+      const nowTime = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      usedKeys.forEach(key => {
+        const st = appState.stock.find(s => s.name === key);
+        if (st) {
+          if (meal.done) {
+            st.remaining = Math.max(0, st.remaining - 1);
+            appState.stockLogs.unshift(`[${nowTime}] -1 ${st.name} (${meta.name})`);
+          } else {
+            st.remaining = Math.min(st.total, st.remaining + 1);
+            appState.stockLogs.unshift(`[${nowTime}] +1 ${st.name} (estorno)`);
+          }
+        }
+      });
+
+      saveAppState();
+      const totals = getMealTotals(meal);
+      showToast(meal.done ? `✓ ${meta.name} (+${totals.kcal} kcal)` : `Refeição desmarcada`);
+    }
+
+    function confirmResetToday() {
+      openConfirmDialog(
+        'Limpar marcações de hoje?',
+        'Isso zera as refeições marcadas, suplementos e água do dia atual.',
+        () => {
+          appState.meals.forEach(m => m.done = false);
+          appState.supplements.forEach(s => s.done = false);
+          appState.waterMl = 0;
+          saveAppState();
+          showToast('Marcações de hoje reiniciadas');
+        }
+      );
+    }
+
+    // TREINOS COM DURAÇÃO 00:00 H
+    function maskDurationInput(el) {
+      let digits = el.value.replace(/\D/g, '').slice(0, 4);
+      if (digits.length === 0) {
+        el.value = '';
         return;
       }
-      const padded = digits.padStart(4, '0');
-      const hh = padded.slice(0, 2);
-      const mm = padded.slice(2, 4);
-      input.value = `${hh}:${mm}`;
+      digits = digits.padStart(4, '0');
+      const hh = digits.slice(0, 2);
+      const mm = Math.min(59, parseInt(digits.slice(2, 4), 10)).toString().padStart(2, '0');
+      el.value = `${hh}:${mm}`;
     }
 
-    // Normaliza e converte string HH:MM em { formatted: '00:50', totalMinutes: 50 }
-    function parseDurationHHMM(rawValue, fallback = '00:45') {
-      const digits = (rawValue || '').replace(/\D/g, '').slice(0, 4);
-      const source = digits ? digits.padStart(4, '0') : fallback.replace(':', '');
-      let hh = parseInt(source.slice(0, 2), 10) || 0;
-      let mm = parseInt(source.slice(2, 4), 10) || 0;
-      if (mm > 59) {
-        hh += Math.floor(mm / 60);
-        mm = mm % 60;
+    function parseDurationToMinutes(hhmmStr) {
+      const clean = (hhmmStr || '00:45').replace(/\D/g, '').padStart(4, '0');
+      const hh = parseInt(clean.slice(0, 2), 10) || 0;
+      const mm = parseInt(clean.slice(2, 4), 10) || 0;
+      return Math.max(1, hh * 60 + mm);
+    }
+
+    function formatDurationHHMM(hhmmStr) {
+      const clean = (hhmmStr || '00:45').replace(/\D/g, '').padStart(4, '0');
+      return `${clean.slice(0, 2)}:${clean.slice(2, 4)}`;
+    }
+
+    function goToWorkoutForm(type) {
+      switchTab('corpo');
+      switchWorkoutFormType(type);
+    }
+
+    function switchWorkoutFormType(type) {
+      const isForca = type === 'forca';
+      document.getElementById('formForca').classList.toggle('hidden', !isForca);
+      document.getElementById('formEsteira').classList.toggle('hidden', isForca);
+      document.getElementById('workoutTypeForcaBtn').className = isForca
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 transition';
+      document.getElementById('workoutTypeEsteiraBtn').className = !isForca
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 transition';
+    }
+
+    function saveWorkout(e, type) {
+      e.preventDefault();
+      const todayLabel = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+      if (type === 'forca') {
+        const title = document.getElementById('forcaTitle').value.trim();
+        const durFormatted = formatDurationHHMM(document.getElementById('forcaDuration').value);
+        const mins = parseDurationToMinutes(durFormatted);
+        const rpe = document.getElementById('forcaRpe').value;
+        const kcal = Math.round(mins * 6.5);
+        appState.workouts.unshift({
+          id: 'w_' + Date.now(),
+          type: 'forca',
+          date: todayLabel,
+          title,
+          duration: durFormatted,
+          detail: `Intensidade: ${rpe}`,
+          kcal
+        });
+        document.getElementById('forcaTitle').value = '';
+      } else {
+        const dist = parseFloat(document.getElementById('esteiraDist').value) || 0;
+        const durFormatted = formatDurationHHMM(document.getElementById('esteiraDuration').value);
+        const speed = parseFloat(document.getElementById('esteiraSpeed').value) || 0;
+        const notes = document.getElementById('esteiraNotes').value.trim();
+        const kcal = Math.round(dist * 75);
+        appState.workouts.unshift({
+          id: 'w_' + Date.now(),
+          type: 'esteira',
+          date: todayLabel,
+          title: `Esteira / Corrida · ${dist.toFixed(1)} km`,
+          duration: durFormatted,
+          detail: `${speed.toFixed(1)} km/h${notes ? ' · ' + notes : ''}`,
+          kcal
+        });
       }
-      const formatted = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
-      const totalMinutes = Math.max(1, hh * 60 + mm);
-      return { formatted, totalMinutes };
+      saveAppState();
+      showToast('Sessão de treino salva!');
     }
 
-    function saveStrengthWorkout(e) {
+    // BIOIMPEDÂNCIA
+    function openBodyModal() {
+      document.getElementById('bodyModal').classList.remove('hidden');
+    }
+
+    function saveBodyRecord(e) {
       e.preventDefault();
-      const split = document.getElementById('forcaSplit').value;
-      const durationInput = document.getElementById('forcaDuration');
-      const { formatted, totalMinutes } = parseDurationHHMM(durationInput.value, '00:55');
-      durationInput.value = formatted;
-      const notes = document.getElementById('forcaNotes').value.trim() || 'Sessão concluída conforme planilha';
-
-      state.workouts.unshift({
-        id: Date.now(),
-        type: 'forca',
-        title: split,
-        detail: `${formatted} h • ${notes}`,
-        date: 'Hoje'
-      });
-      state.todayWorkoutDone = true;
-      state.health.activeKcal += Math.round(totalMinutes * 5.2);
-      document.getElementById('forcaNotes').value = '';
-      saveState();
-      showToast(`Treino registrado (${formatted} h)! 💪`);
+      const weight = parseFloat(document.getElementById('newBodyWeight').value);
+      const muscle = parseFloat(document.getElementById('newBodyMuscle').value) || null;
+      const fat = parseFloat(document.getElementById('newBodyFat').value) || null;
+      const visceral = parseInt(document.getElementById('newBodyVisceral').value, 10) || null;
+      if (!weight) return;
+      const hMeters = appState.profile.height / 100;
+      const bmi = Math.round((weight / (hMeters * hMeters)) * 10) / 10;
+      const dateStr = new Date().toLocaleDateString('pt-BR');
+      appState.bodyHistory.push({ date: dateStr, weight, muscle, fat, visceral, bmi, bmr: 1620 });
+      closeModal('bodyModal');
+      saveAppState();
+      showToast('Medição corporal registrada');
     }
 
-    function saveCardioWorkout(e) {
+    // ESTOQUE 15 DIAS
+    function addStockItem(e) {
       e.preventDefault();
-      const dist = parseFloat(document.getElementById('cardioDist').value);
-      const timeInput = document.getElementById('cardioTime');
-      const { formatted } = parseDurationHHMM(timeInput.value, '00:30');
-      timeInput.value = formatted;
-      const speed = parseFloat(document.getElementById('cardioSpeed').value);
-      const sprints = document.getElementById('cardioSprints').checked;
-
-      state.workouts.unshift({
-        id: Date.now(),
-        type: 'esteira',
-        title: `Esteira / Corrida • ${dist.toFixed(1)} km em ${formatted} h`,
-        detail: `Vel. média ${speed.toFixed(1)} km/h${sprints ? ' • Com tiros de 1 min' : ''}`,
-        date: 'Hoje'
-      });
-      state.todayWorkoutDone = true;
-      state.health.activeKcal += Math.round(dist * 62);
-      saveState();
-      showToast(`Esteira registrada (${formatted} h)! 🏃`);
+      const name = document.getElementById('newStockName').value.trim();
+      const qty = parseInt(document.getElementById('newStockQty').value, 10) || 10;
+      if (!name) return;
+      appState.stock.unshift({ id: 'st_' + Date.now(), name, total: qty, remaining: qty, unit: 'porções' });
+      document.getElementById('newStockName').value = '';
+      saveAppState();
+      showToast('Item adicionado à lista de 15 dias');
     }
 
-    // Estoque & Compras
-    function filterInventory(cat) {
-      currentInventoryFilter = cat;
-      document.querySelectorAll('.inv-filter-btn').forEach(btn => {
-        const active = btn.dataset.cat === cat;
-        btn.className = active
-          ? 'inv-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-500 text-slate-950 whitespace-nowrap'
-          : 'inv-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-[#131A26] text-slate-300 border border-white/10 whitespace-nowrap';
-      });
-      renderInventory();
-    }
-
-    function adjustInventory(id, delta) {
-      const item = state.inventory.find(i => i.id === id);
+    function adjustStock(id, delta) {
+      const item = appState.stock.find(s => s.id === id);
       if (!item) return;
-      item.current = Math.max(0, +(item.current + delta).toFixed(2));
-      if (item.current > item.initial) item.initial = item.current;
-      saveState();
+      item.remaining = Math.max(0, Math.min(item.total, item.remaining + delta));
+      saveAppState();
     }
 
-    function addInventoryItem(e) {
-      e.preventDefault();
-      const nameInput = document.getElementById('newItemName');
-      const qtyInput = document.getElementById('newItemQty');
-      const name = nameInput.value.trim();
-      const qty = parseFloat(qtyInput.value);
-      if (!name || isNaN(qty) || qty <= 0) return;
+    function restockAll() {
+      appState.stock.forEach(s => s.remaining = s.total);
+      appState.stockLogs.unshift(`[Agora] Ciclo de 15 dias reabastecido 100%`);
+      saveAppState();
+      showToast('Estoque quinzenal reabastecido!');
+    }
 
-      state.inventory.unshift({
-        id: 'custom_' + Date.now(),
-        name,
-        category: 'proteinas',
-        current: qty,
-        initial: qty,
-        unit: 'un'
+    // AJUSTES E IMPORTAÇÃO DE NOVA FICHA
+    function openSettingsModal(subtab = 'import') {
+      document.getElementById('cfgGoalKcal').value = appState.profile.goalKcal;
+      document.getElementById('cfgGoalProt').value = appState.profile.goalProt;
+      document.getElementById('cfgWaterGoal').value = appState.profile.waterGoal;
+      document.getElementById('cfgGoalWeight').value = appState.profile.goalWeight;
+      switchSettingsSubtab(subtab);
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function switchSettingsSubtab(subtab) {
+      const isImport = subtab === 'import';
+      document.getElementById('settingsSubtabImport').classList.toggle('hidden', !isImport);
+      document.getElementById('settingsSubtabProfile').classList.toggle('hidden', isImport);
+      document.getElementById('settingsTabImportBtn').className = isImport
+        ? 'py-2 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition'
+        : 'py-2 rounded-lg text-xs font-semibold text-slate-400 transition';
+      document.getElementById('settingsTabProfileBtn').className = !isImport
+        ? 'py-2 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition'
+        : 'py-2 rounded-lg text-xs font-semibold text-slate-400 transition';
+    }
+
+    function handleDietFileUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const content = ev.target.result;
+        if (file.name.endsWith('.json')) {
+          try {
+            const obj = JSON.parse(content);
+            if (Array.isArray(obj.meals)) {
+              parsedImportDraft = obj.meals;
+              showImportPreview(parsedImportDraft);
+              return;
+            }
+          } catch (err) {}
+        }
+        document.getElementById('importRawText').value = content;
+        parseNewDietText();
+      };
+      reader.readAsText(file);
+    }
+
+    function parseNewDietText() {
+      const raw = document.getElementById('importRawText').value.trim();
+      if (!raw) {
+        showToast('Cole o texto da nova ficha primeiro');
+        return;
+      }
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const meals = [];
+      let currentMeal = null;
+
+      lines.forEach(line => {
+        const headerMatch = line.match(/^(\d{1,2}:\d{2})\s*[-–]\s*(.+)$/);
+        if (headerMatch) {
+          if (currentMeal && currentMeal.items.length > 0) meals.push(currentMeal);
+          currentMeal = {
+            id: 'm_imp_' + Date.now() + '_' + meals.length,
+            time: headerMatch[1],
+            name: headerMatch[2].trim(),
+            done: false,
+            items: []
+          };
+        } else if (currentMeal && !line.startsWith('•') && !line.toLowerCase().startsWith('opções')) {
+          const cleanLine = line.replace(/^\|/, '').replace(/\|$/, '').replace(/\|/g, ' · ').trim();
+          const est = estimateMacrosFromLine(cleanLine);
+          currentMeal.items.push({
+            selectedIdx: 0,
+            stockKey: null,
+            options: [{ label: cleanLine, kcal: est.kcal, prot: est.prot }]
+          });
+        }
       });
-      nameInput.value = '';
-      qtyInput.value = '';
-      saveState();
-      showToast(`${name} adicionado à lista!`);
+      if (currentMeal && currentMeal.items.length > 0) meals.push(currentMeal);
+
+      if (meals.length === 0) {
+        showToast('Use o formato "07:00 - Refeição" no topo de cada bloco');
+        return;
+      }
+      parsedImportDraft = meals;
+      showImportPreview(meals);
     }
 
-    // Modais
+    function estimateMacrosFromLine(text) {
+      const lower = text.toLowerCase();
+      if (lower.includes('whey')) return { kcal: 120, prot: 24 };
+      if (lower.includes('frango')) return { kcal: 185, prot: 35 };
+      if (lower.includes('atum')) return { kcal: 132, prot: 28 };
+      if (lower.includes('ovo')) return { kcal: 145, prot: 12 };
+      if (lower.includes('iogurte')) return { kcal: 78, prot: 8 };
+      if (lower.includes('arroz') || lower.includes('batata')) return { kcal: 125, prot: 2.5 };
+      if (lower.includes('feijão') || lower.includes('feijao')) return { kcal: 76, prot: 4.8 };
+      if (lower.includes('pão') || lower.includes('pao') || lower.includes('tapioca')) return { kcal: 120, prot: 4 };
+      if (lower.includes('banana') || lower.includes('morango') || lower.includes('uva')) return { kcal: 65, prot: 0.8 };
+      return { kcal: 60, prot: 2 };
+    }
+
+    function showImportPreview(meals) {
+      let totKcal = 0, totProt = 0;
+      meals.forEach(m => {
+        const t = getMealTotals(m);
+        totKcal += t.kcal;
+        totProt += t.prot;
+      });
+      document.getElementById('importPreviewCount').textContent = `${meals.length} refeição(ões) lida(s)`;
+      document.getElementById('importPreviewTotals').textContent = `~${totKcal} kcal · ${Math.round(totProt)}g P`;
+      document.getElementById('importPreviewList').innerHTML = meals.map(m => `
+        <div class="p-2 rounded-lg bg-[#111827] border border-white/5">
+          <div class="font-bold text-emerald-300">${m.time} - ${m.name}</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">${m.items.map(i => i.options[0].label).join(' · ')}</div>
+        </div>
+      `).join('');
+      document.getElementById('importPreviewBox').classList.remove('hidden');
+    }
+
+    function applyParsedDiet(mode) {
+      if (!parsedImportDraft || !parsedImportDraft.length) return;
+      const nut = document.getElementById('importNutritionistInput').value.trim();
+      const title = document.getElementById('importPlanTitleInput').value.trim();
+      if (nut) appState.nutritionist = nut;
+      if (title) appState.planTitle = title;
+
+      if (mode === 'replace') {
+        appState.meals = JSON.parse(JSON.stringify(parsedImportDraft));
+      } else {
+        appState.meals = appState.meals.concat(JSON.parse(JSON.stringify(parsedImportDraft)));
+      }
+      parsedImportDraft = null;
+      document.getElementById('importPreviewBox').classList.add('hidden');
+      closeModal('settingsModal');
+      saveAppState();
+      switchTab('dieta');
+      showToast('Nova ficha aplicada com sucesso!');
+    }
+
+    function restoreOriginalDaianeDiet() {
+      openConfirmDialog(
+        'Restaurar ficha da Dra. Daiane?',
+        'Isso restaura o Cardápio - Definição original com todas as substituições.',
+        () => {
+          appState.nutritionist = 'Daiane Aquino · CRN-3 78589';
+          appState.planTitle = 'Cardápio - Definição';
+          appState.meals = JSON.parse(JSON.stringify(DAIANE_DEFAULT_MEALS));
+          closeModal('settingsModal');
+          saveAppState();
+          showToast('Ficha original restaurada');
+        }
+      );
+    }
+
+    function saveProfileSettings() {
+      appState.profile.goalKcal = parseInt(document.getElementById('cfgGoalKcal').value, 10) || 1750;
+      appState.profile.goalProt = parseInt(document.getElementById('cfgGoalProt').value, 10) || 155;
+      appState.profile.waterGoal = parseInt(document.getElementById('cfgWaterGoal').value, 10) || 2500;
+      appState.profile.goalWeight = parseFloat(document.getElementById('cfgGoalWeight').value) || 68.0;
+      closeModal('settingsModal');
+      saveAppState();
+      showToast('Metas salvas');
+    }
+
+    function exportFullBackup() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `rotina-fit-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON baixado');
+    }
+
+    function importFullBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          appState = { ...getDefaultState(), ...imported };
+          closeModal('settingsModal');
+          saveAppState();
+          showToast('Backup restaurado com sucesso!');
+        } catch (err) {
+          showToast('Arquivo JSON inválido');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function toggleGuidelinesBox() {
+      const box = document.getElementById('guidelinesContent');
+      const chev = document.getElementById('guidelinesChevron');
+      const isHidden = box.classList.contains('hidden');
+      box.classList.toggle('hidden', !isHidden);
+      chev.textContent = isHidden ? 'Ocultar ▴' : 'Ver ▾';
+    }
+
     function closeModal(id) {
       document.getElementById(id).classList.add('hidden');
     }
 
-    function openSettingsModal() {
-      document.getElementById('setHeight').value = state.goals.heightCm;
-      document.getElementById('setGoalWeight').value = state.goals.goalWeight;
-      document.getElementById('setGoalKcal').value = state.goals.kcal;
-      document.getElementById('setGoalWater').value = state.goals.water;
-      document.getElementById('settingsModal').classList.remove('hidden');
+    function openConfirmDialog(title, text, onConfirm) {
+      document.getElementById('confirmDialogTitle').textContent = title;
+      document.getElementById('confirmDialogText').textContent = text;
+      const yesBtn = document.getElementById('confirmDialogYesBtn');
+      yesBtn.onclick = () => {
+        closeModal('confirmDialog');
+        onConfirm();
+      };
+      document.getElementById('confirmDialog').classList.remove('hidden');
     }
 
-    function saveSettingsGoals() {
-      state.goals.heightCm = parseInt(document.getElementById('setHeight').value, 10) || 180;
-      state.goals.goalWeight = parseFloat(document.getElementById('setGoalWeight').value) || 78.0;
-      state.goals.kcal = parseInt(document.getElementById('setGoalKcal').value, 10) || 2250;
-      state.goals.water = parseInt(document.getElementById('setGoalWater').value, 10) || 3000;
-      closeModal('settingsModal');
-      saveState();
-      showToast('Metas atualizadas!');
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastInner').textContent = msg;
+      el.classList.remove('opacity-0', '-translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100', 'translate-y-0');
+        el.classList.add('opacity-0', '-translate-y-2');
+      }, 2400);
     }
 
-    function openEditDietModal() {
-      const container = document.getElementById('editDietFields');
-      container.innerHTML = state.meals.map(m => `
-        <div class="bg-[#0E141F] p-3 rounded-xl border border-white/[0.06] space-y-2">
-          <div class="flex justify-between items-center">
-            <span class="text-xs font-bold text-white">${m.title}</span>
-            <span class="text-[11px] text-slate-400">${m.time}</span>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-[10px] text-slate-400">Calorias (kcal)</label>
-              <input data-meal-kcal="${m.id}" type="number" value="${m.kcal}" class="w-full rounded-lg bg-[#131A26] border border-white/10 px-2.5 py-1.5 text-xs text-white" />
-            </div>
-            <div>
-              <label class="block text-[10px] text-slate-400">Proteína (g)</label>
-              <input data-meal-prot="${m.id}" type="number" value="${m.protein}" class="w-full rounded-lg bg-[#131A26] border border-white/10 px-2.5 py-1.5 text-xs text-white" />
-            </div>
-          </div>
-        </div>
-      `).join('');
-      document.getElementById('editDietModal').classList.remove('hidden');
-    }
-
-    function saveEditedDiet() {
-      state.meals.forEach(m => {
-        const kVal = parseInt(document.querySelector(`[data-meal-kcal="${m.id}"]`).value, 10);
-        const pVal = parseInt(document.querySelector(`[data-meal-prot="${m.id}"]`).value, 10);
-        if (!isNaN(kVal)) m.kcal = kVal;
-        if (!isNaN(pVal)) m.protein = pVal;
+    // RENDERIZAÇÃO GLOBAL DA UI
+    function renderUI() {
+      const activeMeals = getActiveMeals();
+      let consumedKcal = 0, consumedProt = 0;
+      activeMeals.forEach(m => {
+        if (m.done) {
+          const t = getMealTotals(m);
+          consumedKcal += t.kcal;
+          consumedProt += t.prot;
+        }
       });
-      state.goals.kcal = state.meals.reduce((acc, m) => acc + m.kcal, 0);
-      state.goals.protein = state.meals.reduce((acc, m) => acc + m.protein, 0);
-      closeModal('editDietModal');
-      saveState();
-      showToast('Plano nutricional atualizado!');
-    }
 
-    function openBodyMetricModal() {
-      const lastW = state.weightHistory[state.weightHistory.length - 1]?.weight || 81.4;
-      document.getElementById('inputNewWeight').value = lastW;
-      document.getElementById('inputNewWaist').value = state.waistCm;
-      document.getElementById('bodyMetricModal').classList.remove('hidden');
-    }
+      const activeKcal = appState.workouts.reduce((sum, w) => sum + (w.kcal || 0), 0);
+      const goalKcal = appState.profile.goalKcal;
+      const remKcal = Math.max(0, goalKcal - consumedKcal);
 
-    function saveNewBodyMetric(e) {
-      e.preventDefault();
-      const w = parseFloat(document.getElementById('inputNewWeight').value);
-      const waist = parseFloat(document.getElementById('inputNewWaist').value);
-      if (!isNaN(w)) {
-        state.weightHistory.push({ label: 'Atual', weight: w });
-        if (state.weightHistory.length > 6) state.weightHistory.shift();
-      }
-      if (!isNaN(waist)) state.waistCm = waist;
-      closeModal('bodyMetricModal');
-      saveState();
-      showToast('Evolução corporal registrada!');
-    }
+      document.getElementById('todayKcalConsumed').textContent = consumedKcal;
+      document.getElementById('todayKcalGoal').textContent = goalKcal;
+      document.getElementById('todayKcalRemaining').textContent = `${remKcal} kcal`;
+      document.getElementById('todayKcalBar').style.width = `${Math.min(100, (consumedKcal / goalKcal) * 100)}%`;
+      document.getElementById('todayProtConsumed').textContent = Math.round(consumedProt);
+      document.getElementById('todayProtGoal').textContent = appState.profile.goalProt;
+      document.getElementById('todayActiveKcal').textContent = activeKcal;
 
-    function openHealthManualFallback() {
-      document.getElementById('manualSteps').value = state.health.steps;
-      document.getElementById('manualSleep').value = state.health.sleep;
-      document.getElementById('manualKcal').value = state.health.activeKcal;
-      document.getElementById('healthFallbackModal').classList.remove('hidden');
-    }
+      // Período do treino no topo
+      const isTarde = appState.workoutPeriod === 'tarde';
+      document.getElementById('periodManhaBtn').className = !isTarde
+        ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-400 text-slate-950 transition'
+        : 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-slate-400 transition';
+      document.getElementById('periodTardeBtn').className = isTarde
+        ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500 text-slate-950 transition'
+        : 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-slate-400 transition';
+      document.getElementById('workoutPeriodHint').textContent = isTarde
+        ? 'Tarde (18h) · destaca Lanche 18h e Jantar'
+        : 'Manhã (05h) · Pré 05:30 e Pós 08:00';
 
-    function saveManualHealth(e) {
-      e.preventDefault();
-      state.health.steps = parseInt(document.getElementById('manualSteps').value, 10) || 0;
-      state.health.sleep = document.getElementById('manualSleep').value.trim() || '7h 00m';
-      state.health.activeKcal = parseInt(document.getElementById('manualKcal').value, 10) || 0;
-      closeModal('healthFallbackModal');
-      saveState();
-      showToast('Dados de atividade atualizados!');
-    }
+      // Hidratação
+      document.getElementById('todayWaterMl').textContent = appState.waterMl;
+      document.getElementById('todayWaterGoal').textContent = appState.profile.waterGoal;
+      document.getElementById('todayWaterBar').style.width = `${Math.min(100, (appState.waterMl / appState.profile.waterGoal) * 100)}%`;
 
-    function simulateHealthSync() {
-      state.health.connected = true;
-      state.health.steps += 450;
-      state.health.activeKcal += 28;
-      saveState();
-      showToast('Sincronizado com Google Health ✓');
-    }
-
-    function simulateApiError() {
-      state.health.connected = false;
-      const stamp = new Date().toLocaleTimeString('pt-BR');
-      state.errorLogs.unshift(`[${stamp}] GoogleHealthAPI: Token expirado (401). Use o fallback manual ou reconecte.`);
-      saveState();
-      showToast('Erro de API registrado nos logs');
-    }
-
-    function copyErrorLogs() {
-      const text = document.getElementById('errorLogBox').textContent;
-      const temp = document.createElement('textarea');
-      temp.value = text;
-      document.body.appendChild(temp);
-      temp.select();
-      document.execCommand('copy');
-      document.body.removeChild(temp);
-      showToast('Logs copiados!');
-    }
-
-    function clearErrorLogs() {
-      state.errorLogs = [];
-      state.health.connected = true;
-      saveState();
-      showToast('Logs limpos');
-    }
-
-    function resetDemoData() {
-      localStorage.removeItem(STORAGE_KEY);
-      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
-      closeModal('settingsModal');
-      saveState();
-      showToast('Dados de demonstração restaurados');
-    }
-
-    // =========================================================
-    // RENDERIZAÇÃO COMPLETA DA INTERFACE
-    // =========================================================
-    function renderAll() {
-      // Cálculos de dieta
-      const consumedKcal = state.meals.filter(m => m.checked).reduce((sum, m) => sum + m.kcal, 0);
-      const consumedProt = state.meals.filter(m => m.checked).reduce((sum, m) => sum + m.protein, 0);
-      const remainingKcal = Math.max(0, state.goals.kcal - consumedKcal);
-      const kcalPct = Math.min(100, Math.round((consumedKcal / state.goals.kcal) * 100));
-
-      // Hero Summary (Hoje)
-      document.getElementById('heroConsumedKcal').textContent = consumedKcal;
-      document.getElementById('heroGoalKcal').textContent = state.goals.kcal;
-      document.getElementById('heroProteinCurrent').textContent = consumedProt;
-      document.getElementById('heroProteinGoal').textContent = state.goals.protein;
-      document.getElementById('heroKcalBar').style.width = `${kcalPct}%`;
-      document.getElementById('heroRemainingKcal').textContent = `${remainingKcal} kcal`;
-      document.getElementById('heroActiveKcal').textContent = `${state.health.activeKcal} kcal`;
-
-      // Água (Hoje)
-      const waterPct = Math.min(100, Math.round((state.waterMl / state.goals.water) * 100));
-      document.getElementById('waterCurrentText').textContent = state.waterMl;
-      document.getElementById('waterGoalText').textContent = state.goals.water;
-      document.getElementById('waterProgressBar').style.width = `${waterPct}%`;
-
-      // Suplementos (Hoje)
-      const doneSupps = state.supplements.filter(s => s.done).length;
-      document.getElementById('suppCounterBadge').textContent = `${doneSupps}/${state.supplements.length} concluídos`;
-      document.getElementById('supplementsList').innerHTML = state.supplements.map(s => `
-        <button onclick="toggleSupplement('${s.id}')" class="touch-target p-2.5 rounded-xl border text-left flex items-center justify-between transition active:scale-95 ${
-          s.done
-            ? 'bg-emerald-500/10 border-emerald-500/30 text-white'
-            : 'bg-[#0E141F] border-white/[0.06] text-slate-300'
-        }">
-          <div class="pr-1">
-            <span class="block text-xs font-semibold leading-tight ${s.done ? 'line-through text-slate-400' : ''}">${s.name}</span>
-            <span class="text-[10px] text-slate-500">${s.time}</span>
+      // Suplementos
+      const suppDone = appState.supplements.filter(s => s.done).length;
+      document.getElementById('suppProgressLabel').textContent = `${suppDone}/${appState.supplements.length}`;
+      document.getElementById('todaySupplementsGrid').innerHTML = appState.supplements.map(s => `
+        <button onclick="toggleSupplement('${s.id}')" class="touch-target rounded-xl p-2.5 border text-left flex items-center justify-between gap-2 transition active:scale-95 ${s.done ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200' : 'bg-[#0C121E] border-white/[0.07] text-slate-300'}">
+          <div class="min-w-0">
+            <p class="text-xs font-semibold truncate ${s.done ? 'line-through opacity-75' : ''}">${s.name}</p>
+            <p class="text-[10px] text-slate-400 mt-0.5 flex items-center gap-1">
+              <span>${s.time ? s.time : 'Qualquer horário'}</span>
+              ${s.alarm ? '<span class="text-amber-400">🔔</span>' : ''}
+            </p>
           </div>
-          <span class="w-5 h-5 rounded-md flex items-center justify-center text-xs ${
-            s.done ? 'bg-emerald-500 text-slate-950 font-bold' : 'border border-slate-600'
-          }">${s.done ? '✓' : ''}</span>
+          <span class="w-5 h-5 rounded-md border flex items-center justify-center text-[11px] shrink-0 ${s.done ? 'bg-emerald-500 border-emerald-400 text-slate-950 font-bold' : 'border-slate-600'}">${s.done ? '✓' : ''}</span>
         </button>
       `).join('');
 
-      // Lista rápida de refeições na aba Hoje
-      document.getElementById('todayMealsQuickList').innerHTML = state.meals.map(m => `
-        <div onclick="toggleMeal('${m.id}')" class="touch-target cursor-pointer rounded-xl px-3 py-2.5 border flex items-center justify-between transition active:scale-[0.99] ${
-          m.checked
-            ? 'bg-emerald-500/10 border-emerald-500/25'
-            : 'bg-[#0E141F] border-white/[0.05] hover:border-white/15'
-        }">
-          <div class="flex items-center gap-2.5">
-            <span class="w-5 h-5 rounded-full flex items-center justify-center text-xs ${
-              m.checked ? 'bg-emerald-500 text-slate-950 font-bold' : 'border border-slate-600 text-transparent'
-            }">✓</span>
-            <div>
-              <span class="block text-xs font-semibold ${m.checked ? 'text-slate-300 line-through' : 'text-white'}">${m.title}</span>
-              <span class="text-[10px] text-slate-400">${m.time} • ${m.protein}g proteína</span>
-            </div>
-          </div>
-          <span class="text-xs font-display font-bold ${m.checked ? 'text-emerald-400' : 'text-slate-300'}">${m.kcal} kcal</span>
-        </div>
-      `).join('');
+      // Filtros e contador de refeições
+      const doneMealsCount = activeMeals.filter(m => m.done).length;
+      document.getElementById('todayMealsCountBadge').textContent = `${doneMealsCount}/${activeMeals.length}`;
+      document.getElementById('filterAllBtn').className = todayMealsFilter === 'all'
+        ? 'px-2 py-1 rounded-md text-[10px] font-bold bg-emerald-500 text-slate-950 transition'
+        : 'px-2 py-1 rounded-md text-[10px] font-semibold text-slate-400 transition';
+      document.getElementById('filterPendingBtn').className = todayMealsFilter === 'pending'
+        ? 'px-2 py-1 rounded-md text-[10px] font-bold bg-emerald-500 text-slate-950 transition'
+        : 'px-2 py-1 rounded-md text-[10px] font-semibold text-slate-400 transition';
 
-      // Status Treino Hoje
-      const wBadge = document.getElementById('todayWorkoutStatusBadge');
-      if (state.todayWorkoutDone) {
+      const visibleMeals = todayMealsFilter === 'pending' ? activeMeals.filter(m => !m.done) : activeMeals;
+      const todayListEl = document.getElementById('todayMealsList');
+      if (visibleMeals.length === 0) {
+        todayListEl.innerHTML = `<div class="card-surface rounded-xl p-4 text-center text-xs text-emerald-300 font-medium">Todas as refeições filtradas foram concluídas! 🎉</div>`;
+      } else {
+        todayListEl.innerHTML = visibleMeals.map(meal => {
+          const totals = getMealTotals(meal);
+          const meta = getMealDisplayMeta(meal);
+          const isExpanded = Boolean(expandedMealIds[meal.id]);
+          const shortSummary = meal.items.map(it => {
+            const lbl = (it.options[it.selectedIdx] || it.options[0]).label;
+            return lbl.split('(')[0].trim();
+          }).join(' · ');
+
+          return `
+            <div class="card-surface rounded-xl overflow-hidden transition ${meal.done ? 'opacity-70 border-emerald-500/30' : ''}">
+              <div class="flex items-center gap-2 px-2.5 py-2">
+                <button onclick="toggleMealDone('${meal.id}')" aria-label="Marcar ${meta.name}" class="w-10 h-10 rounded-xl border flex items-center justify-center text-sm shrink-0 transition active:scale-90 ${meal.done ? 'bg-emerald-500 border-emerald-400 text-slate-950 font-bold' : 'bg-[#0C121E] border-white/15 text-transparent'}">✓</button>
+                <button onclick="toggleMealExpand('${meal.id}')" class="flex-1 min-w-0 text-left py-0.5">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[10px] font-mono font-bold text-emerald-400">${meta.time}</span>
+                    <span class="font-display font-bold text-xs text-white truncate ${meal.done ? 'line-through text-slate-400' : ''}">${meta.name}</span>
+                    ${meta.highlight ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 shrink-0">${meta.highlight}</span>` : ''}
+                  </div>
+                  <p class="text-[11px] text-slate-400 truncate mt-0.5">${shortSummary}</p>
+                </button>
+                <button onclick="toggleMealExpand('${meal.id}')" class="flex items-center gap-1.5 pl-1 py-1.5 shrink-0 text-right">
+                  <div>
+                    <span class="text-[11px] font-bold text-slate-200 block leading-none">${totals.kcal} kcal</span>
+                    <span class="text-[10px] text-sky-400 block mt-0.5">${totals.prot}g P</span>
+                  </div>
+                  <span class="text-[10px] text-slate-400 ml-0.5">${isExpanded ? '▴' : '▾'}</span>
+                </button>
+              </div>
+              ${isExpanded ? `
+                <div class="px-3 pb-3 pt-2 border-t border-white/[0.06] bg-[#0C121E]/70 space-y-2">
+                  ${meal.variantGroup === 'pre_treino' ? `
+                    <div class="flex items-center justify-between text-[11px] pb-1">
+                      <span class="text-slate-400">Opção da ficha:</span>
+                      <div class="flex gap-1">
+                        <button onclick="setPreWorkoutMode('padrao')" class="px-2 py-0.5 rounded ${appState.preWorkoutMode === 'padrao' ? 'bg-emerald-500 text-slate-950 font-bold' : 'bg-white/10 text-slate-300'}">Padrão</button>
+                        <button onclick="setPreWorkoutMode('salgada')" class="px-2 py-0.5 rounded ${appState.preWorkoutMode === 'salgada' ? 'bg-emerald-500 text-slate-950 font-bold' : 'bg-white/10 text-slate-300'}">Salgada</button>
+                      </div>
+                    </div>
+                  ` : ''}
+                  ${meal.items.map((it, idx) => {
+                    if (it.options.length <= 1) {
+                      return `<div class="text-[11px] text-slate-300 py-0.5">• ${it.options[0].label}</div>`;
+                    }
+                    return `
+                      <div class="space-y-1">
+                        <label class="text-[10px] text-emerald-400/90 font-semibold block">Substituição permitida:</label>
+                        <select onchange="changeItemSubstitution('${meal.id}', ${idx}, this.value)" class="w-full rounded-lg bg-[#111827] border border-white/10 px-2.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                          ${it.options.map((opt, oIdx) => `<option value="${oIdx}" ${oIdx === it.selectedIdx ? 'selected' : ''}>${opt.label} (${opt.kcal} kcal)</option>`).join('')}
+                        </select>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Status Treino de Hoje
+      const wBadge = document.getElementById('todayWorkoutBadge');
+      const wSummary = document.getElementById('todayWorkoutSummaryText');
+      if (appState.workouts.length > 0) {
+        const last = appState.workouts[0];
         wBadge.textContent = 'Concluído ✓';
-        wBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400';
+        wBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+        wSummary.textContent = `${last.title} · ${last.duration} h (${last.kcal} kcal)`;
       } else {
         wBadge.textContent = 'Pendente';
         wBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300';
+        wSummary.textContent = `Treino programado para ${isTarde ? '18:00 (Tarde)' : '05:30 (Manhã)'}`;
       }
 
-      // Aba Dieta Detalhada
-      const checkedCount = state.meals.filter(m => m.checked).length;
-      document.getElementById('dietTotalPlanKcal').textContent = `${state.goals.kcal} kcal`;
-      document.getElementById('dietTotalPlanProt').textContent = `${state.goals.protein}g`;
-      document.getElementById('dietMealsProgress').textContent = `${checkedCount}/${state.meals.length}`;
-
-      document.getElementById('dietMealsContainer').innerHTML = state.meals.map(m => `
-        <div class="card-surface rounded-2xl p-4 transition ${m.checked ? 'border-emerald-500/30' : ''}">
-          <div class="flex items-start justify-between gap-3">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-white/[0.06] text-slate-300">${m.time}</span>
-                <h3 class="font-display font-bold text-sm text-white">${m.title}</h3>
-              </div>
-              <p class="text-xs text-slate-400 mt-2 leading-relaxed">${m.items}</p>
-            </div>
-            <button onclick="toggleMeal('${m.id}')" class="touch-target px-3 py-2 rounded-xl text-xs font-bold shrink-0 transition active:scale-95 ${
-              m.checked
-                ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
-                : 'bg-[#1A2333] border border-white/10 text-slate-200 hover:border-emerald-500/40'
-            }">
-              ${m.checked ? '✓ Feita' : 'Marcar'}
-            </button>
-          </div>
-          <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-white/[0.05] text-[11px]">
-            <span class="text-slate-400">Baixa auto: <strong class="text-slate-300">${m.deductions.map(d => d.label).join(', ')}</strong></span>
-            <span class="font-semibold text-emerald-400">${m.kcal} kcal • ${m.protein}g prot</span>
-          </div>
-        </div>
-      `).join('');
-
-      // Aba Treino & Corpo
-      renderBodyAndWorkouts();
-
-      // Aba Compras & Estoque
-      renderInventory();
-
-      // Health Status & Logs
-      renderHealthAndLogs();
-    }
-
-    function renderBodyAndWorkouts() {
-      const weights = state.weightHistory;
-      const currentW = weights[weights.length - 1].weight;
-      const firstW = weights[0].weight;
-      const delta = (currentW - firstW).toFixed(1);
-      const rem = Math.max(0, currentW - state.goals.goalWeight).toFixed(1);
-      const heightM = state.goals.heightCm / 100;
-      const bmi = (currentW / (heightM * heightM)).toFixed(1);
-
-      document.getElementById('bodyCurrentWeight').textContent = `${currentW.toFixed(1)} kg`;
-      document.getElementById('bodyWeightDelta').textContent = `${delta > 0 ? '+' + delta : delta} kg no período`;
-      document.getElementById('bodyGoalWeight').textContent = `${state.goals.goalWeight.toFixed(1)} kg`;
-      document.getElementById('bodyWeightRemaining').textContent = rem > 0 ? `Faltam ${rem} kg` : 'Meta atingida! 🎉';
-      document.getElementById('bodyWaistMetric').textContent = `${state.waistCm} cm`;
-      document.getElementById('bmiBadge').textContent = `IMC ${bmi}`;
-
-      // Gráfico SVG de Tendência de Peso
-      const minW = Math.min(...weights.map(w => w.weight)) - 0.8;
-      const maxW = Math.max(...weights.map(w => w.weight)) + 0.8;
-      const width = 300;
-      const height = 85;
-      const pts = weights.map((item, idx) => {
-        const x = (idx / (weights.length - 1)) * (width - 40) + 20;
-        const y = height - ((item.weight - minW) / (maxW - minW)) * (height - 28) - 14;
-        return { x, y, ...item };
-      });
-      const polyPoints = pts.map(p => `${p.x},${p.y}`).join(' ');
-
-      document.getElementById('weightChartContainer').innerHTML = `
-        <svg viewBox="0 0 ${width} ${height + 16}" class="w-full h-full overflow-visible">
-          <defs>
-            <linearGradient id="lineGrad" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stop-color="#06B6D4" />
-              <stop offset="100%" stop-color="#22C55E" />
-            </linearGradient>
-          </defs>
-          <polyline fill="none" stroke="url(#lineGrad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${polyPoints}" />
-          ${pts.map(p => `
-            <circle cx="${p.x}" cy="${p.y}" r="4" fill="#0B0F17" stroke="#22C55E" stroke-width="2.5" />
-            <text x="${p.x}" y="${p.y - 8}" text-anchor="middle" fill="#E2E8F0" font-size="9" font-weight="700">${p.weight.toFixed(1)}</text>
-            <text x="${p.x}" y="${height + 12}" text-anchor="middle" fill="#64748B" font-size="9">${p.label}</text>
-          `).join('')}
-        </svg>
-      `;
-
-      // Métricas Wearable
-      document.getElementById('healthStepsVal').textContent = state.health.steps.toLocaleString('pt-BR');
-      document.getElementById('healthSleepVal').textContent = state.health.sleep;
-      document.getElementById('healthCalVal').textContent = `${state.health.activeKcal} kcal`;
-
-      // Histórico de Treinos
-      document.getElementById('workoutHistoryList').innerHTML = state.workouts.map(w => `
-        <div class="bg-[#0E141F] border border-white/[0.05] rounded-xl p-3 flex items-start justify-between gap-2">
-          <div class="flex items-start gap-2.5">
-            <span class="w-8 h-8 rounded-lg flex items-center justify-center text-sm shrink-0 ${
-              w.type === 'forca' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-cyan-500/15 text-cyan-400'
-            }">${w.type === 'forca' ? '🏋️' : '🏃'}</span>
-            <div>
-              <h4 class="text-xs font-bold text-white">${w.title}</h4>
-              <p class="text-[11px] text-slate-400 mt-0.5">${w.detail}</p>
-            </div>
-          </div>
-          <span class="text-[10px] font-semibold text-slate-500 shrink-0">${w.date}</span>
-        </div>
-      `).join('');
-    }
-
-    function renderInventory() {
-      const lowItems = state.inventory.filter(i => (i.current / i.initial) <= 0.3);
-      const totalRatio = state.inventory.reduce((acc, i) => acc + Math.min(1, i.current / i.initial), 0) / state.inventory.length;
-      const pct = Math.round(totalRatio * 100);
-
-      document.getElementById('lowStockCounterBadge').textContent = `${lowItems.length} acabando`;
-      document.getElementById('inventoryPercentText').textContent = `${pct}%`;
-      document.getElementById('inventoryProgressBar').style.width = `${pct}%`;
-      document.getElementById('navLowStockDot').classList.toggle('hidden', lowItems.length === 0);
-
-      const filtered = currentInventoryFilter === 'todos'
-        ? state.inventory
-        : state.inventory.filter(i => i.category === currentInventoryFilter);
-
-      document.getElementById('inventoryListContainer').innerHTML = filtered.map(item => {
-        const ratio = Math.min(100, Math.round((item.current / item.initial) * 100));
-        const isLow = ratio <= 30;
-        const step = item.unit === 'kg' ? 0.2 : 1;
-
+      // Mini Calendário Semanal (Dom a Sáb)
+      const weekSched = appState.weeklySchedule || [];
+      const todayDow = new Date().getDay();
+      const trainDays = weekSched.filter(d => d.status === 'treino').length;
+      document.getElementById('weekWorkoutCount').textContent = `${trainDays}/7`;
+      document.getElementById('weeklyCalendarGrid').innerHTML = weekSched.map((item, idx) => {
+        const isToday = idx === todayDow;
+        let icon = '—';
+        let cardCls = 'bg-[#111827] border-white/[0.06] text-slate-400';
+        if (item.status === 'treino') {
+          icon = '⚡';
+          cardCls = 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300';
+        } else if (item.status === 'descanso') {
+          icon = '💤';
+          cardCls = 'bg-sky-500/15 border-sky-500/35 text-sky-300';
+        }
         return `
-          <div class="card-surface rounded-2xl p-3.5 flex items-center justify-between gap-3 ${isLow ? 'border-amber-500/35' : ''}">
-            <div class="flex-1">
-              <div class="flex items-center gap-2">
-                <h4 class="text-xs font-bold text-white">${item.name}</h4>
-                ${isLow ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">Repor</span>' : ''}
+          <button onclick="cycleWeekDayStatus(${idx})" aria-label="${item.day}: ${item.status}" class="rounded-lg py-1.5 px-0.5 border flex flex-col items-center justify-center gap-0.5 transition active:scale-90 ${cardCls} ${isToday ? 'ring-1 ring-amber-400' : ''}">
+            <span class="text-[9px] font-bold uppercase ${isToday ? 'text-amber-300' : ''}">${item.day}</span>
+            <span class="text-xs leading-none">${icon}</span>
+          </button>
+        `;
+      }).join('');
+
+      // Aba Dieta completa
+      document.getElementById('dietAuthorBadge').textContent = appState.nutritionist;
+      document.getElementById('dietPlanTitle').textContent = appState.planTitle;
+      const isPadrao = appState.preWorkoutMode === 'padrao';
+      document.getElementById('preModePadraoBtn').className = isPadrao
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 transition';
+      document.getElementById('preModeSalgadaBtn').className = !isPadrao
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 transition';
+
+      document.getElementById('dietPlannerList').innerHTML = activeMeals.map(meal => {
+        const totals = getMealTotals(meal);
+        const meta = getMealDisplayMeta(meal);
+        return `
+          <div class="card-surface rounded-2xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between border-b border-white/[0.06] pb-2">
+              <div>
+                <span class="text-[11px] font-mono font-bold text-emerald-400">${meta.time}</span>
+                <h3 class="font-display font-bold text-sm text-white">${meta.name}</h3>
               </div>
-              <div class="flex items-center gap-2 mt-1.5">
-                <div class="flex-1 h-1.5 rounded-full bg-slate-800 overflow-hidden">
-                  <div class="h-full rounded-full ${isLow ? 'bg-amber-400' : 'bg-emerald-500'}" style="width: ${ratio}%"></div>
-                </div>
-                <span class="text-[11px] font-semibold text-slate-300">${item.current} ${item.unit}</span>
-              </div>
+              <span class="text-xs font-semibold text-slate-300">${totals.kcal} kcal · ${totals.prot}g P</span>
             </div>
-            <div class="flex items-center gap-1.5">
-              <button onclick="adjustInventory('${item.id}', -${step})" class="touch-target w-9 h-9 rounded-xl bg-[#0E141F] border border-white/10 text-slate-300 font-bold text-sm active:scale-95">-</button>
-              <button onclick="adjustInventory('${item.id}', ${step})" class="touch-target w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-bold text-sm active:scale-95">+</button>
+            <div class="space-y-2">
+              ${meal.items.map((it, idx) => {
+                if (it.options.length <= 1) {
+                  return `<div class="text-xs text-slate-200 flex items-center justify-between"><span>• ${it.options[0].label}</span><span class="text-[10px] text-slate-400">${it.options[0].kcal} kcal</span></div>`;
+                }
+                return `
+                  <div class="space-y-1">
+                    <select onchange="changeItemSubstitution('${meal.id}', ${idx}, this.value)" class="w-full rounded-xl bg-[#0C121E] border border-white/10 px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                      ${it.options.map((opt, oIdx) => `<option value="${oIdx}" ${oIdx === it.selectedIdx ? 'selected' : ''}>${opt.label} (${opt.kcal} kcal · ${opt.prot}g P)</option>`).join('')}
+                    </select>
+                  </div>
+                `;
+              }).join('')}
             </div>
           </div>
         `;
       }).join('');
 
-      document.getElementById('autoDeductionLog').innerHTML = state.deductionLogs.length
-        ? state.deductionLogs.map(l => `
-            <div class="flex items-start gap-2 bg-[#0E141F] px-2.5 py-2 rounded-lg border border-white/[0.04]">
-              <span class="text-[10px] font-mono text-emerald-400 mt-0.5">${l.time}</span>
-              <span class="text-[11px] text-slate-300">${l.text}</span>
-            </div>
-          `).join('')
-        : '<p class="text-slate-500 text-xs">Nenhuma baixa automática registrada hoje.</p>';
-    }
+      // Aba Treino & Corpo
+      const latestBody = appState.bodyHistory[appState.bodyHistory.length - 1];
+      if (latestBody) {
+        document.getElementById('bodyCurrentWeight').textContent = `${latestBody.weight.toFixed(1)} kg`;
+        const diff = (latestBody.weight - appState.profile.goalWeight).toFixed(1);
+        document.getElementById('bodyWeightDelta').textContent = diff > 0 ? `Faltam ${diff} kg p/ meta` : 'Meta atingida!';
+        document.getElementById('bodyMuscleMass').textContent = latestBody.muscle ? `${latestBody.muscle.toFixed(1)} kg` : '54.0 kg';
+        document.getElementById('bodyFatPct').textContent = latestBody.fat ? `${latestBody.fat.toFixed(1)}%` : '25.4%';
+        document.getElementById('bodyVisceral').textContent = `Visceral: ${latestBody.visceral || 7} · IMC ${latestBody.bmi || 25.6}`;
+      }
+      renderWeightSvgChart();
 
-    function renderHealthAndLogs() {
-      const pill = document.getElementById('healthStatusPill');
-      const pillText = document.getElementById('healthPillText');
-      const modalBadge = document.getElementById('modalHealthBadge');
-      const errDot = document.getElementById('errorDotBadge');
-
-      if (state.health.connected) {
-        pill.className = 'touch-target px-2.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 flex items-center gap-1.5 text-[11px] font-medium text-emerald-400 active:scale-95 transition';
-        pillText.textContent = 'Health OK';
-        modalBadge.textContent = 'Conectado';
-        modalBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400';
+      const wHistEl = document.getElementById('workoutHistoryList');
+      if (appState.workouts.length === 0) {
+        wHistEl.innerHTML = `<div class="card-surface rounded-2xl p-4 text-center text-xs text-slate-400">Nenhum treino registrado hoje ainda.</div>`;
       } else {
-        pill.className = 'touch-target px-2.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 flex items-center gap-1.5 text-[11px] font-medium text-amber-300 active:scale-95 transition';
-        pillText.textContent = 'Sync Pendente';
-        modalBadge.textContent = 'Atenção (Erro)';
-        modalBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300';
+        wHistEl.innerHTML = appState.workouts.map(w => `
+          <div class="card-surface rounded-2xl p-3.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-white/[0.05] flex items-center justify-center text-lg shrink-0">${w.type === 'forca' ? '🏋️' : '🏃'}</div>
+              <div class="min-w-0">
+                <p class="font-display font-bold text-xs text-white truncate">${w.title}</p>
+                <p class="text-[11px] text-slate-400 truncate mt-0.5">${w.date} · ${w.duration} h · ${w.detail}</p>
+              </div>
+            </div>
+            <span class="text-xs font-bold text-amber-400 shrink-0">-${w.kcal} kcal</span>
+          </div>
+        `).join('');
       }
 
-      const errCount = state.errorLogs.length;
-      document.getElementById('errorCountText').textContent = errCount;
-      errDot.classList.toggle('hidden', errCount === 0);
-      document.getElementById('errorLogBox').textContent = errCount > 0
-        ? state.errorLogs.join('\n')
-        : 'Nenhum erro registrado na sessão.';
+      // Aba Compras 15 dias
+      const totalItems = appState.stock.reduce((s, i) => s + i.total, 0);
+      const remItems = appState.stock.reduce((s, i) => s + i.remaining, 0);
+      const pct = totalItems > 0 ? Math.round((remItems / totalItems) * 100) : 0;
+      document.getElementById('stockCoveragePct').textContent = `${pct}%`;
+      document.getElementById('stockCoverageBar').style.width = `${pct}%`;
+
+      if (appState.stockLogs.length > 0) {
+        document.getElementById('stockAutoLog').innerHTML = appState.stockLogs.slice(0, 8).map(l => `<p>• ${l}</p>`).join('');
+      }
+
+      document.getElementById('stockItemsList').innerHTML = appState.stock.map(st => {
+        const low = st.remaining <= Math.ceil(st.total * 0.25);
+        return `
+          <div class="card-surface rounded-2xl p-3 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <p class="text-xs font-semibold text-white truncate">${st.name}</p>
+                ${low ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300">Acabando</span>' : ''}
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">Restam <strong class="text-slate-200">${st.remaining}</strong> de ${st.total} ${st.unit}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="adjustStock('${st.id}', -1)" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 font-bold text-sm">−</button>
+              <button onclick="adjustStock('${st.id}', 1)" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-emerald-400 font-bold text-sm">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
-    // Inicialização
-    renderAll();
+    function renderWeightSvgChart() {
+      const svg = document.getElementById('weightChartSvg');
+      const data = appState.bodyHistory;
+      if (!svg || data.length === 0) return;
+      if (data.length === 1) {
+        svg.innerHTML = `
+          <line x1="20" y1="45" x2="280" y2="45" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+          <circle cx="150" cy="45" r="5" fill="#38BDF8"/>
+          <text x="150" y="30" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="bold">${data[0].weight.toFixed(1)} kg</text>
+          <text x="150" y="68" text-anchor="middle" fill="#94A3B8" font-size="10">${data[0].date} (Fitdays)</text>
+        `;
+        return;
+      }
+      const weights = data.map(d => d.weight);
+      const minW = Math.min(...weights) - 1;
+      const maxW = Math.max(...weights) + 1;
+      const pts = data.map((d, idx) => {
+        const x = 20 + (idx / (data.length - 1)) * 260;
+        const y = 65 - ((d.weight - minW) / (maxW - minW)) * 45;
+        return { x, y, w: d.weight, date: d.date };
+      });
+      const poly = pts.map(p => `${p.x},${p.y}`).join(' ');
+      svg.innerHTML = `
+        <polyline fill="none" stroke="#38BDF8" stroke-width="2.5" points="${poly}" />
+        ${pts.map(p => `
+          <circle cx="${p.x}" cy="${p.y}" r="4" fill="#38BDF8" />
+          <text x="${p.x}" y="${p.y - 8}" text-anchor="middle" fill="#F8FAFC" font-size="9" font-weight="bold">${p.w.toFixed(1)}</text>
+        `).join('')}
+      `;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      switchWorkoutFormType('forca');
+      renderUI();
+    });
   </script>
 </body>
 </html>
