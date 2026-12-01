@@ -1,9 +1,9 @@
 
-// CHANGELOG v2.3.0:
-// - Atualização do cache para 'rotina-fit-v2.3.0' com descoberta automática de dataSources e suporte a sleep.segment do novo Google Health.
+// CHANGELOG v2.3.1:
+// - Atualização do cache para 'rotina-fit-v2.3.1' com OAuth unificado (sem granular_consent) e consulta explícita aos streams derivados do Google GMS.
 // - Limpeza automática dos caches anteriores no evento activate.
 
-const CACHE = 'rotina-fit-v2.3.0';
+const CACHE = 'rotina-fit-v2.3.1';
 
 // Arquivos essenciais do aplicativo para funcionamento offline (App Shell)
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
@@ -17,7 +17,7 @@ self.addEventListener("install", e => {
   );
 });
 
-// Evento de ativação: remove todos os caches antigos que não correspondem à versão v2.3.0
+// Evento de ativação: remove todos os caches antigos que não correspondem à versão v2.3.1
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
