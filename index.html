@@ -4,10 +4,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <!-- CHANGELOG v2.3.2:
-       - Exibição detalhada do corpo de erro HTTP 403/401 da Google Fitness API (identifica SERVICE_DISABLED vs insufficientPermissions nos logs).
-       - Link rápido na aba Google Health para ativar a Fitness API no Google Cloud Console. -->
-  <title>Rotina Fit · v2.3.2</title>
+  <!-- CHANGELOG v2.4.0:
+       - Novo Painel Analítico BI na aba 'Treino & Corpo' com KPIs consolidados, gráfico de barras de atividade (7d/14d) e tabela diária.
+       - Sincronização retroativa de até 14 dias da Google Health API alimentando automaticamente a base analítica diária.
+       - Exportação 1-clique em CSV (UTF-8 BOM com separador ';' pronto para Power BI / Excel) e Dataset JSON tabular. -->
+  <title>Rotina Fit · v2.4.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -62,7 +63,7 @@
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="font-display font-bold text-base tracking-tight text-white leading-none">Rotina Fit</h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">v2.3.2</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">v2.4.0</span>
           </div>
           <p id="headerDateLabel" class="text-[11px] text-slate-400 mt-0.5">Rodrigo · Plano Definição</p>
         </div>
@@ -178,9 +179,7 @@
             <button onclick="openSupplementsEditor()" class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-semibold text-emerald-300 transition active:scale-95">✎ Editar / Alarme</button>
           </div>
         </div>
-        <div id="todaySupplementsGrid" class="grid grid-cols-2 gap-2">
-          <!-- Renderizado via JS -->
-        </div>
+        <div id="todaySupplementsGrid" class="grid grid-cols-2 gap-2"></div>
       </section>
 
       <!-- CARD 4: REFEIÇÕES DE HOJE (ACORDEÃO COMPACTO EM 1 LINHA) -->
@@ -198,9 +197,7 @@
             <button onclick="confirmResetToday()" class="text-[10px] font-medium text-rose-400/90 hover:text-rose-300 px-2 py-1 rounded-lg bg-rose-500/10 border border-rose-500/20">Limpar</button>
           </div>
         </div>
-        <div id="todayMealsList" class="space-y-1.5">
-          <!-- Renderizado via JS em linhas compactas -->
-        </div>
+        <div id="todayMealsList" class="space-y-1.5"></div>
       </section>
 
       <!-- CARD 5: TREINO DE HOJE + MINI CALENDÁRIO SEMANAL (DOM A SÁB) -->
@@ -228,9 +225,7 @@
               <span id="weekWorkoutCount" class="font-mono font-bold text-emerald-400">5/7</span>
             </div>
           </div>
-          <div id="weeklyCalendarGrid" class="grid grid-cols-7 gap-1">
-            <!-- Renderizado via JS -->
-          </div>
+          <div id="weeklyCalendarGrid" class="grid grid-cols-7 gap-1"></div>
         </div>
 
         <!-- MÉTRICAS GOOGLE HEALTH API (PASSOS, SONO, FC, DISTÂNCIA, DIAS ATIVOS, PESO) -->
@@ -332,106 +327,213 @@
     </main>
 
     <!-- ===================================================================== -->
-    <!-- ABA 3: TREINO & CORPO (FITDAYS 04/05/2026 + TREINOS 00:00 H)          -->
+    <!-- ABA 3: TREINO & CORPO + ANALÍTICO BI                                  -->
     <!-- ===================================================================== -->
     <main id="tab-corpo" class="hidden flex-1 px-4 pt-4 space-y-4">
 
-      <div class="card-surface rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <div>
-            <span class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Bioimpedância Fitdays · 174 cm</span>
-            <h2 class="font-display font-bold text-base text-white mt-0.5">Composição Corporal</h2>
+      <!-- SUB-NAVEGAÇÃO: CORPO & TREINO vs ANALÍTICO BI -->
+      <div class="grid grid-cols-2 gap-1.5 bg-[#0C121E] p-1 rounded-2xl border border-white/[0.08]">
+        <button id="corpoSubCorpoBtn" onclick="switchCorpoSubtab('corpo')" class="py-2.5 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 transition">🏋️ Corpo & Sessões</button>
+        <button id="corpoSubBiBtn" onclick="switchCorpoSubtab('bi')" class="py-2.5 rounded-xl text-xs font-semibold text-slate-400 transition">📊 Analítico & BI</button>
+      </div>
+
+      <!-- SUB-VIEW 1: COMPOSIÇÃO CORPORAL & REGISTRO DE TREINOS -->
+      <div id="corpoViewCorpo" class="space-y-4">
+        <div class="card-surface rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Bioimpedância Fitdays · 174 cm</span>
+              <h2 class="font-display font-bold text-base text-white mt-0.5">Composição Corporal</h2>
+            </div>
+            <button onclick="openBodyModal()" class="touch-target px-3 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/30 text-sky-300 font-semibold text-xs transition">+ Medição</button>
           </div>
-          <button onclick="openBodyModal()" class="touch-target px-3 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/30 text-sky-300 font-semibold text-xs transition">+ Medição</button>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div class="bg-[#0C121E] p-2.5 rounded-xl border border-white/[0.05]">
+              <span class="text-[10px] text-slate-400 block">Peso Atual</span>
+              <span id="bodyCurrentWeight" class="font-display font-bold text-base text-white">77.6 kg</span>
+              <span id="bodyWeightDelta" class="text-[10px] text-amber-400 block mt-0.5">Meta: 68.0 kg</span>
+            </div>
+            <div class="bg-[#0C121E] p-2.5 rounded-xl border border-white/[0.05]">
+              <span class="text-[10px] text-slate-400 block">Massa Muscular</span>
+              <span id="bodyMuscleMass" class="font-display font-bold text-base text-emerald-400">54.0 kg</span>
+              <span class="text-[10px] text-slate-400 block mt-0.5">Padrão Fitdays</span>
+            </div>
+            <div class="bg-[#0C121E] p-2.5 rounded-xl border border-white/[0.05]">
+              <span class="text-[10px] text-slate-400 block">Gordura Corp.</span>
+              <span id="bodyFatPct" class="font-display font-bold text-base text-rose-400">25.4%</span>
+              <span id="bodyVisceral" class="text-[10px] text-slate-400 block mt-0.5">Visceral: 7 · IMC 25.6</span>
+            </div>
+          </div>
+
+          <div class="bg-[#0C121E] rounded-xl p-3 border border-white/[0.05]">
+            <div class="flex items-center justify-between text-[11px] text-slate-400 mb-2">
+              <span>Histórico de Peso (kg)</span>
+              <span>TMB: 1620 kcal</span>
+            </div>
+            <svg id="weightChartSvg" class="w-full h-24 overflow-visible" viewBox="0 0 300 80"></svg>
+          </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-2">
-          <div class="bg-[#0C121E] p-2.5 rounded-xl border border-white/[0.05]">
-            <span class="text-[10px] text-slate-400 block">Peso Atual</span>
-            <span id="bodyCurrentWeight" class="font-display font-bold text-base text-white">77.6 kg</span>
-            <span id="bodyWeightDelta" class="text-[10px] text-amber-400 block mt-0.5">Meta: 68.0 kg</span>
+        <!-- REGISTRO DE TREINO -->
+        <div class="card-surface rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display font-bold text-base text-white">Registrar Sessão</h2>
+            <div class="flex bg-[#0C121E] p-1 rounded-xl border border-white/[0.06]">
+              <button id="workoutTypeForcaBtn" onclick="switchWorkoutFormType('forca')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">🏋️ Força</button>
+              <button id="workoutTypeEsteiraBtn" onclick="switchWorkoutFormType('esteira')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">🏃 Esteira</button>
+            </div>
           </div>
-          <div class="bg-[#0C121E] p-2.5 rounded-xl border border-white/[0.05]">
-            <span class="text-[10px] text-slate-400 block">Massa Muscular</span>
-            <span id="bodyMuscleMass" class="font-display font-bold text-base text-emerald-400">54.0 kg</span>
-            <span class="text-[10px] text-slate-400 block mt-0.5">Padrão Fitdays</span>
-          </div>
-          <div class="bg-[#0C121E] p-2.5 rounded-xl border border-white/[0.05]">
-            <span class="text-[10px] text-slate-400 block">Gordura Corp.</span>
-            <span id="bodyFatPct" class="font-display font-bold text-base text-rose-400">25.4%</span>
-            <span id="bodyVisceral" class="text-[10px] text-slate-400 block mt-0.5">Visceral: 7 · IMC 25.6</span>
-          </div>
+
+          <form id="formForca" onsubmit="saveWorkout(event, 'forca')" class="space-y-3">
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Divisão / Grupo Muscular</label>
+              <input type="text" id="forcaTitle" placeholder="Ex: Treino A - Peito, Ombro e Tríceps" required class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white focus:outline-none focus:border-emerald-500">
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="text-[11px] text-slate-400 block mb-1">Duração (00:00 h)</label>
+                <input type="text" inputmode="numeric" maxlength="5" id="forcaDuration" value="00:50" placeholder="00:50" oninput="maskDurationInput(this)" required class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white font-mono text-center focus:outline-none focus:border-emerald-500">
+              </div>
+              <div>
+                <label class="text-[11px] text-slate-400 block mb-1">Intensidade / RPE</label>
+                <select id="forcaRpe" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white focus:outline-none focus:border-emerald-500">
+                  <option value="Moderada">Moderada</option>
+                  <option value="Alta (Foco Carga)" selected>Alta (Foco Carga)</option>
+                  <option value="Intensa / Falha">Intensa / Falha</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="w-full touch-target rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition active:scale-95">Salvar Treino de Musculação</button>
+          </form>
+
+          <form id="formEsteira" onsubmit="saveWorkout(event, 'esteira')" class="hidden space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="text-[11px] text-slate-400 block mb-1">Distância (km)</label>
+                <input type="number" step="0.1" id="esteiraDist" value="4.0" required class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white focus:outline-none focus:border-emerald-500">
+              </div>
+              <div>
+                <label class="text-[11px] text-slate-400 block mb-1">Duração (00:00 h)</label>
+                <input type="text" inputmode="numeric" maxlength="5" id="esteiraDuration" value="00:25" placeholder="00:25" oninput="maskDurationInput(this)" required class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white font-mono text-center focus:outline-none focus:border-emerald-500">
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="text-[11px] text-slate-400 block mb-1">Velocidade Média (km/h)</label>
+                <input type="number" step="0.1" id="esteiraSpeed" value="9.6" required class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white focus:outline-none focus:border-emerald-500">
+              </div>
+              <div>
+                <label class="text-[11px] text-slate-400 block mb-1">Tiros / Protocolo</label>
+                <input type="text" id="esteiraNotes" value="4 tiros 1 min @ 12 km/h" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white focus:outline-none focus:border-emerald-500">
+              </div>
+            </div>
+            <button type="submit" class="w-full touch-target rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition active:scale-95">Salvar Sessão de Esteira / Corrida</button>
+          </form>
         </div>
 
-        <div class="bg-[#0C121E] rounded-xl p-3 border border-white/[0.05]">
-          <div class="flex items-center justify-between text-[11px] text-slate-400 mb-2">
-            <span>Histórico de Peso (kg)</span>
-            <span>TMB: 1620 kcal</span>
-          </div>
-          <svg id="weightChartSvg" class="w-full h-24 overflow-visible" viewBox="0 0 300 80"></svg>
+        <div class="space-y-2">
+          <h3 class="font-display font-bold text-sm text-white px-1">Histórico de Sessões</h3>
+          <div id="workoutHistoryList" class="space-y-2"></div>
         </div>
       </div>
 
-      <!-- REGISTRO DE TREINO -->
-      <div class="card-surface rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="font-display font-bold text-base text-white">Registrar Sessão</h2>
-          <div class="flex bg-[#0C121E] p-1 rounded-xl border border-white/[0.06]">
-            <button id="workoutTypeForcaBtn" onclick="switchWorkoutFormType('forca')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">🏋️ Força</button>
-            <button id="workoutTypeEsteiraBtn" onclick="switchWorkoutFormType('esteira')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">🏃 Esteira</button>
+      <!-- SUB-VIEW 2: PAINEL ANALÍTICO & EXPORTAÇÃO BI -->
+      <div id="corpoViewBi" class="hidden space-y-4">
+
+        <!-- CABEÇALHO BI + EXPORTAÇÃO POWER BI / EXCEL / JSON -->
+        <div class="card-surface rounded-2xl p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Business Intelligence · Dataset</span>
+              <h2 class="font-display font-bold text-base text-white mt-0.5">Analítico Consolidado</h2>
+              <p class="text-[11px] text-slate-400 mt-0.5">Base histórica diária (Dieta + Google Health + Fitdays)</p>
+            </div>
+            <div class="flex bg-[#0C121E] p-1 rounded-xl border border-white/[0.06]">
+              <button id="biPeriod7Btn" onclick="setBiPeriod(7)" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500 text-slate-950 transition">7d</button>
+              <button id="biPeriod14Btn" onclick="setBiPeriod(14)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 transition">14d</button>
+              <button id="biPeriod30Btn" onclick="setBiPeriod(30)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 transition">30d</button>
+            </div>
+          </div>
+
+          <!-- KPIs ANALÍTICOS DO PERÍODO -->
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-[#0C121E] p-3 rounded-xl border border-white/[0.05]">
+              <span class="text-[10px] text-slate-400 block">👟 Média Passos / Dia</span>
+              <span id="biAvgSteps" class="font-display font-extrabold text-base text-white mt-0.5 block">0</span>
+              <span id="biTotalDist" class="text-[10px] text-emerald-400 block mt-0.5">0.0 km acumulados</span>
+            </div>
+            <div class="bg-[#0C121E] p-3 rounded-xl border border-white/[0.05]">
+              <span class="text-[10px] text-slate-400 block">🔥 Média Calórica / Dia</span>
+              <span id="biAvgKcal" class="font-display font-extrabold text-base text-white mt-0.5 block">0 kcal</span>
+              <span id="biAvgProt" class="text-[10px] text-sky-400 block mt-0.5">Média 0g proteína</span>
+            </div>
+            <div class="bg-[#0C121E] p-3 rounded-xl border border-white/[0.05]">
+              <span class="text-[10px] text-slate-400 block">😴 Média Sono & FC</span>
+              <span id="biAvgSleep" class="font-display font-extrabold text-base text-indigo-300 mt-0.5 block">00:00 h</span>
+              <span id="biAvgHr" class="text-[10px] text-rose-400 block mt-0.5">FC Média: -- bpm</span>
+            </div>
+            <div class="bg-[#0C121E] p-3 rounded-xl border border-white/[0.05]">
+              <span class="text-[10px] text-slate-400 block">⚖️ Delta Peso Período</span>
+              <span id="biWeightDelta" class="font-display font-extrabold text-base text-amber-300 mt-0.5 block">0.0 kg</span>
+              <span id="biRecordDaysCount" class="text-[10px] text-slate-400 block mt-0.5">0 dias na base</span>
+            </div>
+          </div>
+
+          <!-- BOTÕES DE EXPORTAÇÃO PARA POWER BI / EXCEL / SHEETS -->
+          <div class="pt-1 space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="exportBiCsv()" class="touch-target rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-3 py-2.5 flex items-center justify-center gap-1.5 transition active:scale-95">
+                <span>📥</span> Exportar CSV (BI)
+              </button>
+              <button onclick="exportBiJson()" class="touch-target rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/30 text-sky-300 font-bold text-xs px-3 py-2.5 flex items-center justify-center gap-1.5 transition active:scale-95">
+                <span>🧩</span> Dataset JSON
+              </button>
+            </div>
+            <button onclick="copyBiCsvClipboard()" class="w-full py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.09] border border-white/10 text-[11px] font-semibold text-slate-300 transition">
+              📋 Copiar Tabela CSV para Colar no Excel / Google Sheets
+            </button>
           </div>
         </div>
 
-        <form id="formForca" onsubmit="saveWorkout(event, 'forca')" class="space-y-3">
-          <div>
-            <label class="text-[11px] text-slate-400 block mb-1">Divisão / Grupo Muscular</label>
-            <input type="text" id="forcaTitle" placeholder="Ex: Treino A - Peito, Ombro e Tríceps" required class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white focus:outline-none focus:border-emerald-500">
+        <!-- GRÁFICO ANALÍTICO DE PASSOS / ATIVIDADE -->
+        <div class="card-surface rounded-2xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display font-bold text-xs text-white">Evolução de Passos Diários</h3>
+            <span class="text-[10px] text-emerald-400">Meta: 8.000 passos</span>
           </div>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="text-[11px] text-slate-400 block mb-1">Duração (00:00 h)</label>
-              <input type="text" inputmode="numeric" maxlength="5" id="forcaDuration" value="00:50" placeholder="00:50" oninput="maskDurationInput(this)" required class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white font-mono text-center focus:outline-none focus:border-emerald-500">
-            </div>
-            <div>
-              <label class="text-[11px] text-slate-400 block mb-1">Intensidade / RPE</label>
-              <select id="forcaRpe" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white focus:outline-none focus:border-emerald-500">
-                <option value="Moderada">Moderada</option>
-                <option value="Alta (Foco Carga)" selected>Alta (Foco Carga)</option>
-                <option value="Intensa / Falha">Intensa / Falha</option>
-              </select>
-            </div>
+          <div class="bg-[#0C121E] rounded-xl p-3 border border-white/[0.05]">
+            <svg id="biStepsChartSvg" class="w-full h-28 overflow-visible" viewBox="0 0 300 90"></svg>
           </div>
-          <button type="submit" class="w-full touch-target rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition active:scale-95">Salvar Treino de Musculação</button>
-        </form>
+        </div>
 
-        <form id="formEsteira" onsubmit="saveWorkout(event, 'esteira')" class="hidden space-y-3">
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="text-[11px] text-slate-400 block mb-1">Distância (km)</label>
-              <input type="number" step="0.1" id="esteiraDist" value="4.0" required class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white focus:outline-none focus:border-emerald-500">
-            </div>
-            <div>
-              <label class="text-[11px] text-slate-400 block mb-1">Duração (00:00 h)</label>
-              <input type="text" inputmode="numeric" maxlength="5" id="esteiraDuration" value="00:25" placeholder="00:25" oninput="maskDurationInput(this)" required class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white font-mono text-center focus:outline-none focus:border-emerald-500">
-            </div>
+        <!-- TABELA ANALÍTICA DIÁRIA (VISÃO TABULAR) -->
+        <div class="card-surface rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display font-bold text-xs text-white">Tabela Analítica Diária</h3>
+            <span class="text-[10px] text-slate-400">Deslize p/ o lado →</span>
           </div>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="text-[11px] text-slate-400 block mb-1">Velocidade Média (km/h)</label>
-              <input type="number" step="0.1" id="esteiraSpeed" value="9.6" required class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white focus:outline-none focus:border-emerald-500">
-            </div>
-            <div>
-              <label class="text-[11px] text-slate-400 block mb-1">Tiros / Protocolo</label>
-              <input type="text" id="esteiraNotes" value="4 tiros 1 min @ 12 km/h" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white focus:outline-none focus:border-emerald-500">
-            </div>
+          <div class="overflow-x-auto rounded-xl border border-white/[0.06]">
+            <table class="w-full text-left border-collapse text-[11px] whitespace-nowrap">
+              <thead>
+                <tr class="bg-[#0C121E] text-slate-400 border-b border-white/[0.07]">
+                  <th class="py-2 px-2.5 font-semibold">Data</th>
+                  <th class="py-2 px-2.5 font-semibold">Peso</th>
+                  <th class="py-2 px-2.5 font-semibold">Passos</th>
+                  <th class="py-2 px-2.5 font-semibold">Dist.</th>
+                  <th class="py-2 px-2.5 font-semibold">Sono</th>
+                  <th class="py-2 px-2.5 font-semibold">FC</th>
+                  <th class="py-2 px-2.5 font-semibold">Kcal</th>
+                  <th class="py-2 px-2.5 font-semibold">Prot</th>
+                  <th class="py-2 px-2.5 font-semibold">Água</th>
+                </tr>
+              </thead>
+              <tbody id="biAnalyticsTableBody" class="divide-y divide-white/[0.05] text-slate-200">
+              </tbody>
+            </table>
           </div>
-          <button type="submit" class="w-full touch-target rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition active:scale-95">Salvar Sessão de Esteira / Corrida</button>
-        </form>
-      </div>
+        </div>
 
-      <div class="space-y-2">
-        <h3 class="font-display font-bold text-sm text-white px-1">Histórico de Sessões</h3>
-        <div id="workoutHistoryList" class="space-y-2"></div>
       </div>
     </main>
 
@@ -588,13 +690,6 @@
               <button type="button" onclick="diagnoseGoogleDataSources()" class="touch-target rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-300 font-semibold text-[11px] transition">🔍 Fontes</button>
               <button type="button" onclick="disconnectGoogleHealth()" class="touch-target rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 font-semibold text-[11px] transition">Desconectar</button>
             </div>
-          </div>
-
-          <div class="bg-amber-500/10 border border-amber-500/20 rounded-xl p-2.5 text-[11px] text-slate-300 leading-relaxed space-y-1">
-            <strong class="text-amber-300 block">⚡ Se aparecer erro HTTP 403 nos logs:</strong>
-            <p>1. Ative a <strong>Fitness API</strong> no projeto <code class="text-amber-200">249868442004</code> do Google Cloud Console.</p>
-            <p>2. Na tela de login do Google, marque <strong>todas as caixinhas de permissão</strong> antes de clicar em Continuar.</p>
-            <a href="https://console.cloud.google.com/apis/library/fitness.googleapis.com" target="_blank" rel="noopener" class="inline-block mt-1 text-[11px] font-bold text-emerald-300 underline">↗ Abrir Fitness API no Google Cloud Console</a>
           </div>
 
           <div class="space-y-1.5 pt-1 border-t border-white/[0.06]">
@@ -1088,6 +1183,13 @@
       }
     ];
 
+    function getLocalIsoDate(d = new Date()) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
     function getDefaultState() {
       return {
         nutritionist: 'Daiane Aquino · CRN-3 78589',
@@ -1113,6 +1215,7 @@
         ],
         meals: JSON.parse(JSON.stringify(DAIANE_DEFAULT_MEALS)),
         workouts: [],
+        dailyHistory: {}, // Chave YYYY-MM-DD -> registro analítico consolidado
         healthApi: {
           clientId: DEFAULT_GOOGLE_CLIENT_ID,
           connected: false,
@@ -1159,6 +1262,7 @@
           ...def,
           ...parsed,
           profile: { ...def.profile, ...(parsed.profile || {}) },
+          dailyHistory: parsed.dailyHistory && typeof parsed.dailyHistory === 'object' ? parsed.dailyHistory : {},
           healthApi: {
             ...def.healthApi,
             ...(parsed.healthApi || {}),
@@ -1178,6 +1282,8 @@
 
     let appState = loadAppState();
     let currentTab = 'hoje';
+    let currentCorpoSubtab = 'corpo';
+    let biPeriodDays = 7;
     let todayMealsFilter = 'all';
     let expandedMealIds = {};
     let parsedImportDraft = null;
@@ -1192,7 +1298,6 @@
       'https://www.googleapis.com/auth/fitness.sleep.read'
     ].join(' ');
 
-    // Persistência segura do token OAuth com expiração
     function getStoredGoogleToken() {
       try {
         const raw = sessionStorage.getItem(TOKEN_STORAGE_KEY) || localStorage.getItem(TOKEN_STORAGE_KEY);
@@ -1226,7 +1331,49 @@
       } catch (e) {}
     }
 
+    // Consolida o snapshot analítico do dia atual no histórico BI
+    function syncTodayToBiHistory() {
+      if (!appState.dailyHistory) appState.dailyHistory = {};
+      const todayKey = getLocalIsoDate();
+      const activeMeals = getActiveMeals();
+      let consumedKcal = 0, consumedProt = 0;
+      activeMeals.forEach(m => {
+        if (m.done) {
+          const t = getMealTotals(m);
+          consumedKcal += t.kcal;
+          consumedProt += t.prot;
+        }
+      });
+      const ghM = (appState.healthApi && appState.healthApi.metrics) || {};
+      const latestBody = appState.bodyHistory.length ? appState.bodyHistory[appState.bodyHistory.length - 1] : null;
+      const workoutMins = appState.workouts.reduce((sum, w) => sum + parseDurationToMinutes(w.duration), 0);
+      const workoutKcal = appState.workouts.reduce((sum, w) => sum + (w.kcal || 0), 0);
+      const workoutDistSum = appState.workouts.reduce((acc, w) => {
+        const m = (w.title || '').match(/([\d.]+)\s*km/i);
+        return acc + (m ? parseFloat(m[1]) : 0);
+      }, 0);
+
+      const prev = appState.dailyHistory[todayKey] || {};
+      appState.dailyHistory[todayKey] = {
+        date: todayKey,
+        weightKg: Number(ghM.weightKg || (latestBody && latestBody.weight) || prev.weightKg || 77.6),
+        muscleKg: Number((latestBody && latestBody.muscle) || prev.muscleKg || 54.0),
+        fatPct: Number((latestBody && latestBody.fat) || prev.fatPct || 25.4),
+        kcalConsumed: consumedKcal,
+        kcalGoal: appState.profile.goalKcal,
+        protConsumed: Math.round(consumedProt * 10) / 10,
+        waterMl: appState.waterMl,
+        steps: Number(ghM.steps || prev.steps || 0),
+        distanceKm: Math.round(((Number(ghM.distanceKm || 0) + workoutDistSum) || prev.distanceKm || 0) * 10) / 10,
+        sleep: ghM.sleep && ghM.sleep !== '00:00' ? ghM.sleep : (prev.sleep || '00:00'),
+        heartRate: Number(ghM.heartRate || prev.heartRate || 0),
+        workoutMins,
+        workoutKcal
+      };
+    }
+
     function saveAppState() {
+      syncTodayToBiHistory();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (e) {}
@@ -1277,6 +1424,33 @@
         }
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function switchCorpoSubtab(sub) {
+      currentCorpoSubtab = sub;
+      const isCorpo = sub === 'corpo';
+      document.getElementById('corpoViewCorpo').classList.toggle('hidden', !isCorpo);
+      document.getElementById('corpoViewBi').classList.toggle('hidden', isCorpo);
+      document.getElementById('corpoSubCorpoBtn').className = isCorpo
+        ? 'py-2.5 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 transition'
+        : 'py-2.5 rounded-xl text-xs font-semibold text-slate-400 transition';
+      document.getElementById('corpoSubBiBtn').className = !isCorpo
+        ? 'py-2.5 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 transition'
+        : 'py-2.5 rounded-xl text-xs font-semibold text-slate-400 transition';
+      renderBiDashboard();
+    }
+
+    function setBiPeriod(days) {
+      biPeriodDays = days;
+      [7, 14, 30].forEach(d => {
+        const btn = document.getElementById(`biPeriod${d}Btn`);
+        if (btn) {
+          btn.className = d === days
+            ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500 text-slate-950 transition'
+            : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 transition';
+        }
+      });
+      renderBiDashboard();
     }
 
     // PERÍODO DO TREINO (MANHÃ 05H vs TARDE 18H)
@@ -1529,6 +1703,7 @@
 
     function goToWorkoutForm(type) {
       switchTab('corpo');
+      switchCorpoSubtab('corpo');
       switchWorkoutFormType(type);
     }
 
@@ -1599,6 +1774,9 @@
       const bmi = Math.round((weight / (hMeters * hMeters)) * 10) / 10;
       const dateStr = new Date().toLocaleDateString('pt-BR');
       appState.bodyHistory.push({ date: dateStr, weight, muscle, fat, visceral, bmi, bmr: 1620 });
+      if (appState.healthApi && appState.healthApi.metrics) {
+        appState.healthApi.metrics.weightKg = weight;
+      }
       closeModal('bodyModal');
       saveAppState();
       showToast('Medição corporal registrada');
@@ -1656,7 +1834,7 @@
       document.getElementById('settingsTabProfileBtn').className = subtab === 'profile' ? activeCls : inactiveCls;
     }
 
-    // GOOGLE HEALTH API & LOGS (v2.3.2 - DETALHAMENTO COMPLETO DE ERROS HTTP 403/401)
+    // GOOGLE HEALTH API & LOGS + SINCRONIZAÇÃO HISTÓRICA 14 DIAS
     function logHealthEvent(msg, isError = false) {
       if (!appState.healthApi) appState.healthApi = getDefaultState().healthApi;
       if (!Array.isArray(appState.healthApi.logs)) appState.healthApi.logs = [];
@@ -1687,7 +1865,7 @@
       saveAppState();
 
       if (!window.google || !google.accounts || !google.accounts.oauth2) {
-        logHealthEvent('SDK Google Identity Services ainda carregando ou bloqueado (verifique conexão/bloqueador).', true);
+        logHealthEvent('SDK Google Identity Services ainda carregando ou bloqueado.', true);
         saveAppState();
         showToast('Aguarde 2s e tente novamente');
         return;
@@ -1699,33 +1877,27 @@
           scope: GOOGLE_FIT_SCOPES,
           error_callback: (err) => {
             const errType = (err && err.type) || 'unknown_popup_error';
-            let hint = '';
-            if (errType === 'popup_failed_to_open') {
-              hint = ' · Pop-up bloqueado pelo navegador/PWA. Abra no Chrome e permita pop-ups.';
-            } else if (errType === 'popup_closed') {
-              hint = ' · Janela fechada antes de concluir o login.';
-            }
-            logHealthEvent(`Falha na janela Google (${errType}): ${(err && err.message) || 'sem detalhes'}${hint}`, true);
+            logHealthEvent(`Falha na janela Google (${errType}): ${(err && err.message) || ''}`, true);
             saveAppState();
-            showToast('Janela Google bloqueada ou fechada — veja o log');
+            showToast('Janela Google bloqueada ou fechada');
           },
           callback: async (tokenResponse) => {
             if (tokenResponse && tokenResponse.error) {
               logHealthEvent(`Erro OAuth (${tokenResponse.error}): ${tokenResponse.error_description || ''}`, true);
               saveAppState();
-              showToast('Acesso negado — veja detalhes no log');
+              showToast('Acesso negado');
               return;
             }
             const accessToken = tokenResponse.access_token;
             setStoredGoogleToken(accessToken, tokenResponse.expires_in || 3500);
             appState.healthApi.connected = true;
-            logHealthEvent(`Token OAuth validado (expira em ${Math.round((tokenResponse.expires_in || 3500) / 60)} min). Buscando dados GMS/Health...`, false);
+            logHealthEvent(`Token OAuth validado. Buscando dados de hoje e histórico 14 dias...`, false);
             saveAppState();
             await fetchGoogleFitData(accessToken);
           }
         });
 
-        logHealthEvent(forceConsent ? 'Abrindo janela de consentimento Google...' : 'Renovando sessão Google silenciosamente...', false);
+        logHealthEvent(forceConsent ? 'Abrindo janela de consentimento Google...' : 'Renovando sessão Google...', false);
         saveAppState();
         googleTokenClient.requestAccessToken({
           prompt: forceConsent ? 'consent' : ''
@@ -1771,7 +1943,7 @@
         const json = await res.json();
         const sources = json.dataSource || [];
         if (sources.length === 0) {
-          logHealthEvent('0 fontes customizadas em /dataSources. Verificando streams derivados padrão do Google GMS...', false);
+          logHealthEvent('0 fontes customizadas em /dataSources. Usando streams derivados padrão do Google GMS.', false);
         } else {
           const summary = sources.map(s => `${s.dataType?.name?.replace('com.google.', '')} (${s.application?.packageName || s.type})`).join(' | ');
           logHealthEvent(`${sources.length} fonte(s) na nuvem: ${summary}`, false);
@@ -1786,6 +1958,7 @@
     async function fetchGoogleFitData(token) {
       const now = new Date();
       const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0).getTime();
+      const fourteenDaysAgo = startOfDay - (13 * 24 * 60 * 60 * 1000);
       const sevenDaysAgo = startOfDay - (6 * 24 * 60 * 60 * 1000);
       const thirtyDaysAgo = startOfDay - (30 * 24 * 60 * 60 * 1000);
       const endTimeMillis = now.getTime();
@@ -1804,9 +1977,10 @@
       let activeDaysCount = prevMetrics.activeDays ?? 5;
       let latestWeightKg = prevMetrics.weightKg || 77.6;
       let totalPointsFound = 0;
-      let apiForbiddenDetail = '';
 
-      // 0. Verifica acesso à Fitness API via /dataSources
+      if (!appState.dailyHistory) appState.dailyHistory = {};
+
+      // 0. Lista dataSources
       let allDataSources = [];
       try {
         const dsRes = await fetch('https://www.googleapis.com/fitness/v1/users/me/dataSources', { headers });
@@ -1814,10 +1988,10 @@
           const dsJson = await dsRes.json();
           allDataSources = dsJson.dataSource || [];
         } else {
-          apiForbiddenDetail = await extractGoogleApiError(dsRes);
+          const apiForbiddenDetail = await extractGoogleApiError(dsRes);
           logHealthEvent(`Acesso bloqueado pela API Google: ${apiForbiddenDetail}`, true);
           saveAppState();
-          showToast('Erro 403 na API Google — veja o detalhe no log');
+          showToast('Erro 403 na API Google — veja o log');
           return;
         }
       } catch (e) {
@@ -1826,13 +2000,13 @@
         return;
       }
 
-      // 1. Passos de Hoje
+      // 1. Passos dos últimos 14 dias (alimenta histórico BI diário + hoje)
       try {
-        let bestSteps = 0;
         const stepQueries = [
           { dataTypeName: 'com.google.step_count.delta' },
           { dataSourceId: 'derived:com.google.step_count.delta:com.google.android.gms:estimated_steps' }
         ];
+        const dailyStepsMap = {};
         for (const aggItem of stepQueries) {
           const stepRes = await fetch(aggEndpoint, {
             method: 'POST',
@@ -1840,35 +2014,40 @@
             body: JSON.stringify({
               aggregateBy: [aggItem],
               bucketByTime: { durationMillis: 86400000 },
-              startTimeMillis: startOfDay,
+              startTimeMillis: fourteenDaysAgo,
               endTimeMillis
             })
           });
           if (stepRes.ok) {
             const stepJson = await stepRes.json();
-            let sSum = 0;
-            (stepJson.bucket || []).forEach(b => (b.dataset || []).forEach(ds => (ds.point || []).forEach(pt => {
-              totalPointsFound++;
-              sSum += (pt.value && pt.value[0] && pt.value[0].intVal) || 0;
-            })));
-            bestSteps = Math.max(bestSteps, sSum);
-          } else {
-            const errStr = await extractGoogleApiError(stepRes);
-            logHealthEvent(`Passos: ${errStr}`, true);
+            (stepJson.bucket || []).forEach(b => {
+              const bucketDateKey = getLocalIsoDate(new Date(Number(b.startTimeMillis)));
+              let bSum = 0;
+              (b.dataset || []).forEach(ds => (ds.point || []).forEach(pt => {
+                totalPointsFound++;
+                bSum += (pt.value && pt.value[0] && pt.value[0].intVal) || 0;
+              }));
+              dailyStepsMap[bucketDateKey] = Math.max(dailyStepsMap[bucketDateKey] || 0, bSum);
+            });
           }
         }
-        if (bestSteps > 0) steps = bestSteps;
-      } catch (e) {
-        logHealthEvent(`Passos erro: ${e.message}`, true);
-      }
+        const todayKey = getLocalIsoDate();
+        Object.entries(dailyStepsMap).forEach(([dKey, sVal]) => {
+          if (sVal > 0) {
+            const existing = appState.dailyHistory[dKey] || { date: dKey };
+            appState.dailyHistory[dKey] = { ...existing, date: dKey, steps: sVal };
+          }
+          if (dKey === todayKey && sVal > 0) steps = sVal;
+        });
+      } catch (e) {}
 
-      // 2. Distância de Hoje
+      // 2. Distância dos últimos 14 dias (alimenta histórico BI diário + hoje)
       try {
-        let bestDist = 0;
         const distQueries = [
           { dataTypeName: 'com.google.distance.delta' },
           { dataSourceId: 'derived:com.google.distance.delta:com.google.android.gms:merge_distance_delta' }
         ];
+        const dailyDistMap = {};
         for (const aggItem of distQueries) {
           const distRes = await fetch(aggEndpoint, {
             method: 'POST',
@@ -1876,69 +2055,91 @@
             body: JSON.stringify({
               aggregateBy: [aggItem],
               bucketByTime: { durationMillis: 86400000 },
-              startTimeMillis: startOfDay,
+              startTimeMillis: fourteenDaysAgo,
               endTimeMillis
             })
           });
           if (distRes.ok) {
             const distJson = await distRes.json();
-            let dSum = 0;
-            (distJson.bucket || []).forEach(b => (b.dataset || []).forEach(ds => (ds.point || []).forEach(pt => {
-              totalPointsFound++;
-              dSum += (pt.value && pt.value[0] && pt.value[0].fpVal) || 0;
-            })));
-            bestDist = Math.max(bestDist, dSum);
+            (distJson.bucket || []).forEach(b => {
+              const bucketDateKey = getLocalIsoDate(new Date(Number(b.startTimeMillis)));
+              let dSum = 0;
+              (b.dataset || []).forEach(ds => (ds.point || []).forEach(pt => {
+                totalPointsFound++;
+                dSum += (pt.value && pt.value[0] && pt.value[0].fpVal) || 0;
+              }));
+              dailyDistMap[bucketDateKey] = Math.max(dailyDistMap[bucketDateKey] || 0, dSum);
+            });
           }
         }
-        if (bestDist > 0) distMeters = bestDist;
+        const todayKey = getLocalIsoDate();
+        Object.entries(dailyDistMap).forEach(([dKey, mVal]) => {
+          if (mVal > 0) {
+            const km = Math.round((mVal / 1000) * 10) / 10;
+            const existing = appState.dailyHistory[dKey] || { date: dKey };
+            appState.dailyHistory[dKey] = { ...existing, date: dKey, distanceKm: km };
+          }
+          if (dKey === todayKey && mVal > 0) distMeters = mVal;
+        });
       } catch (e) {}
 
-      // 3. Frequência Cardíaca (últimas 24h)
+      // 3. Frequência Cardíaca (últimos 7 dias por bucket diário)
       try {
-        const pts = [];
         const hrRes = await fetch(aggEndpoint, {
           method: 'POST',
           headers,
           body: JSON.stringify({
             aggregateBy: [{ dataTypeName: 'com.google.heart_rate.bpm' }],
             bucketByTime: { durationMillis: 86400000 },
-            startTimeMillis: endTimeMillis - 86400000,
+            startTimeMillis: sevenDaysAgo,
             endTimeMillis
           })
         });
         if (hrRes.ok) {
           const hrJson = await hrRes.json();
-          (hrJson.bucket || []).forEach(b => (b.dataset || []).forEach(ds => (ds.point || []).forEach(pt => {
-            if (pt.value && pt.value[0] && pt.value[0].fpVal) {
-              totalPointsFound++;
-              pts.push(pt.value[0].fpVal);
+          const todayKey = getLocalIsoDate();
+          (hrJson.bucket || []).forEach(b => {
+            const dKey = getLocalIsoDate(new Date(Number(b.startTimeMillis)));
+            const pts = [];
+            (b.dataset || []).forEach(ds => (ds.point || []).forEach(pt => {
+              if (pt.value && pt.value[0] && pt.value[0].fpVal) {
+                totalPointsFound++;
+                pts.push(pt.value[0].fpVal);
+              }
+            }));
+            if (pts.length > 0) {
+              const avgBpm = Math.round(pts.reduce((a, c) => a + c, 0) / pts.length);
+              const existing = appState.dailyHistory[dKey] || { date: dKey };
+              appState.dailyHistory[dKey] = { ...existing, date: dKey, heartRate: avgBpm };
+              if (dKey === todayKey) hrAvg = avgBpm;
             }
-          })));
-        }
-        if (pts.length > 0) {
-          hrAvg = Math.round(pts.reduce((a, b) => a + b, 0) / pts.length);
+          });
         }
       } catch (e) {}
 
-      // 4. Sono (últimas 36h)
+      // 4. Sono (últimos 7 dias via sessions activityType=72)
       try {
-        let sleepMs = 0;
-        const sleepStart = endTimeMillis - (36 * 60 * 60 * 1000);
-        const sleepRes = await fetch(`https://www.googleapis.com/fitness/v1/users/me/sessions?startTime=${new Date(sleepStart).toISOString()}&endTime=${now.toISOString()}&activityType=72`, {
+        const sleepRes = await fetch(`https://www.googleapis.com/fitness/v1/users/me/sessions?startTime=${new Date(sevenDaysAgo).toISOString()}&endTime=${now.toISOString()}&activityType=72`, {
           headers
         });
         if (sleepRes.ok) {
           const sleepJson = await sleepRes.json();
+          const dailySleepMs = {};
           (sleepJson.session || []).forEach(s => {
             totalPointsFound++;
-            sleepMs += Math.max(0, Number(s.endTimeMillis) - Number(s.startTimeMillis));
+            const dKey = getLocalIsoDate(new Date(Number(s.endTimeMillis)));
+            dailySleepMs[dKey] = (dailySleepMs[dKey] || 0) + Math.max(0, Number(s.endTimeMillis) - Number(s.startTimeMillis));
           });
-        }
-        if (sleepMs > 0) {
-          const totalMins = Math.round(sleepMs / 60000);
-          const sh = String(Math.floor(totalMins / 60)).padStart(2, '0');
-          const sm = String(totalMins % 60).padStart(2, '0');
-          sleepFormatted = `${sh}:${sm}`;
+          const todayKey = getLocalIsoDate();
+          Object.entries(dailySleepMs).forEach(([dKey, ms]) => {
+            if (ms > 0) {
+              const totalMins = Math.round(ms / 60000);
+              const fmt = `${String(Math.floor(totalMins / 60)).padStart(2, '0')}:${String(totalMins % 60).padStart(2, '0')}`;
+              const existing = appState.dailyHistory[dKey] || { date: dKey };
+              appState.dailyHistory[dKey] = { ...existing, date: dKey, sleep: fmt };
+              if (dKey === todayKey) sleepFormatted = fmt;
+            }
+          });
         }
       } catch (e) {}
 
@@ -1953,7 +2154,7 @@
           (actJson.session || []).forEach(s => {
             if (Number(s.activityType) !== 72) {
               totalPointsFound++;
-              const d = new Date(Number(s.startTimeMillis)).toISOString().slice(0, 10);
+              const d = getLocalIsoDate(new Date(Number(s.startTimeMillis)));
               uniqueDays.add(d);
             }
           });
@@ -1961,7 +2162,7 @@
         }
       } catch (e) {}
 
-      // 6. Último Peso registrado
+      // 6. Peso histórico (últimos 30 dias)
       try {
         const datasetId = `${thirtyDaysAgo}000000-${endTimeMillis}000000`;
         const wStreams = [
@@ -1975,7 +2176,11 @@
             (wJson.point || []).forEach(pt => {
               if (pt.value && pt.value[0] && pt.value[0].fpVal) {
                 totalPointsFound++;
-                latestWeightKg = Math.round(pt.value[0].fpVal * 10) / 10;
+                const wVal = Math.round(pt.value[0].fpVal * 10) / 10;
+                latestWeightKg = wVal;
+                const dKey = getLocalIsoDate(new Date(Math.floor(Number(pt.startTimeNanos) / 1000000)));
+                const existing = appState.dailyHistory[dKey] || { date: dKey };
+                appState.dailyHistory[dKey] = { ...existing, date: dKey, weightKg: wVal };
               }
             });
           }
@@ -1993,11 +2198,11 @@
       appState.healthApi.lastSync = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
       if (totalPointsFound === 0) {
-        logHealthEvent(`API ativa (${allDataSources.length} fontes), mas 0 pontos na nuvem hoje. No celular, o novo app Google Health grava localmente no Health Connect — use '✎ Atualizar' no card para lançar os valores do dia.`, false);
-        showToast('API OK! 0 dados na nuvem (use ✎ Atualizar)');
+        logHealthEvent(`API ativa (${allDataSources.length} fontes), mas 0 pontos na nuvem. Use '✎ Atualizar' no card ou lance seus registros diários para alimentar o BI.`, false);
+        showToast('API OK! 0 dados na nuvem');
       } else {
-        logHealthEvent(`Sincronizado (${totalPointsFound} registros): ${steps} passos, sono ${sleepFormatted}h, FC ${hrAvg} bpm, peso ${latestWeightKg} kg.`, false);
-        showToast('Dados da Google Health API atualizados!');
+        logHealthEvent(`Sincronizado (${totalPointsFound} registros + histórico 14d): ${steps} passos, sono ${sleepFormatted}h, FC ${hrAvg} bpm, peso ${latestWeightKg} kg.`, false);
+        showToast('Dados e histórico BI atualizados!');
       }
       saveAppState();
     }
@@ -2041,10 +2246,10 @@
         weightKg: weightVal
       };
       appState.healthApi.lastSync = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-      logHealthEvent('Métricas de saúde atualizadas manualmente.', false);
+      logHealthEvent('Métricas de saúde atualizadas manualmente e salvas na base BI.', false);
       closeModal('healthMetricsModal');
       saveAppState();
-      showToast('Métricas Google Health atualizadas!');
+      showToast('Métricas atualizadas na base BI!');
     }
 
     async function syncGoogleHealthNow() {
@@ -2056,6 +2261,222 @@
         return;
       }
       await fetchGoogleFitData(validToken);
+    }
+
+    // FUNÇÕES DE ANALÍTICO & EXPORTAÇÃO BI (CSV POWER BI + DATASET JSON)
+    function getBiRecordsArray(limitDays = biPeriodDays) {
+      syncTodayToBiHistory();
+      const map = appState.dailyHistory || {};
+      const sorted = Object.values(map).sort((a, b) => a.date.localeCompare(b.date));
+      return sorted.slice(-limitDays);
+    }
+
+    function formatIsoDateBR(iso) {
+      if (!iso || !iso.includes('-')) return iso || '';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function getWeekdayShortBR(iso) {
+      if (!iso || !iso.includes('-')) return '';
+      const [y, m, d] = iso.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'][dt.getDay()];
+    }
+
+    function buildBiCsvString(records) {
+      const headers = [
+        'Data_ISO',
+        'Data_BR',
+        'Dia_Semana',
+        'Peso_kg',
+        'Massa_Muscular_kg',
+        'Gordura_Pct',
+        'Kcal_Ingeridas',
+        'Meta_Kcal',
+        'Saldo_Kcal',
+        'Proteina_g',
+        'Agua_ml',
+        'Passos',
+        'Distancia_km',
+        'Sono_Horas',
+        'FC_Media_bpm',
+        'Treino_Minutos',
+        'Treino_Kcal'
+      ];
+      const rows = records.map(r => {
+        const peso = Number(r.weightKg || 0).toFixed(1).replace('.', ',');
+        const musc = Number(r.muscleKg || 0).toFixed(1).replace('.', ',');
+        const gord = Number(r.fatPct || 0).toFixed(1).replace('.', ',');
+        const kcalIn = Math.round(r.kcalConsumed || 0);
+        const kcalMeta = Math.round(r.kcalGoal || appState.profile.goalKcal);
+        const saldo = kcalIn - kcalMeta;
+        const prot = Number(r.protConsumed || 0).toFixed(1).replace('.', ',');
+        const agua = Math.round(r.waterMl || 0);
+        const passos = Math.round(r.steps || 0);
+        const dist = Number(r.distanceKm || 0).toFixed(1).replace('.', ',');
+        const sono = r.sleep || '00:00';
+        const fc = Math.round(r.heartRate || 0);
+        const tMin = Math.round(r.workoutMins || 0);
+        const tKcal = Math.round(r.workoutKcal || 0);
+        return [
+          r.date,
+          formatIsoDateBR(r.date),
+          getWeekdayShortBR(r.date),
+          peso,
+          musc,
+          gord,
+          kcalIn,
+          kcalMeta,
+          saldo,
+          prot,
+          agua,
+          passos,
+          dist,
+          sono,
+          fc,
+          tMin,
+          tKcal
+        ].join(';');
+      });
+      return '\uFEFF' + [headers.join(';'), ...rows].join('\n');
+    }
+
+    function exportBiCsv() {
+      const records = getBiRecordsArray(365);
+      const csv = buildBiCsvString(records);
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `rotina-fit-bi-${getLocalIsoDate()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`CSV BI baixado (${records.length} dia(s))!`);
+    }
+
+    function exportBiJson() {
+      const records = getBiRecordsArray(365).map(r => ({
+        data_iso: r.date,
+        data_br: formatIsoDateBR(r.date),
+        dia_semana: getWeekdayShortBR(r.date),
+        peso_kg: Number(r.weightKg || 0),
+        massa_muscular_kg: Number(r.muscleKg || 0),
+        gordura_pct: Number(r.fatPct || 0),
+        kcal_ingeridas: Math.round(r.kcalConsumed || 0),
+        meta_kcal: Math.round(r.kcalGoal || appState.profile.goalKcal),
+        saldo_kcal: Math.round((r.kcalConsumed || 0) - (r.kcalGoal || appState.profile.goalKcal)),
+        proteina_g: Number(r.protConsumed || 0),
+        agua_ml: Math.round(r.waterMl || 0),
+        passos: Math.round(r.steps || 0),
+        distancia_km: Number(r.distanceKm || 0),
+        sono_horas: r.sleep || '00:00',
+        fc_media_bpm: Math.round(r.heartRate || 0),
+        treino_minutos: Math.round(r.workoutMins || 0),
+        treino_kcal: Math.round(r.workoutKcal || 0)
+      }));
+      const payload = {
+        fonte: 'Rotina Fit v2.4.0',
+        exportado_em: new Date().toISOString(),
+        usuario: 'Rodrigo',
+        plano: appState.planTitle,
+        total_registros: records.length,
+        dataset: records
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `rotina-fit-bi-dataset-${getLocalIsoDate()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Dataset JSON BI exportado (${records.length} dia(s))!`);
+    }
+
+    function copyBiCsvClipboard() {
+      const records = getBiRecordsArray(365);
+      const csv = buildBiCsvString(records).replace(/^\uFEFF/, '');
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(csv)
+          .then(() => showToast('Tabela CSV copiada! Cole no Excel/Sheets'))
+          .catch(() => showToast('Não foi possível copiar'));
+      }
+    }
+
+    function renderBiDashboard() {
+      const records = getBiRecordsArray(biPeriodDays);
+      const count = records.length || 1;
+
+      const sumSteps = records.reduce((s, r) => s + Number(r.steps || 0), 0);
+      const sumDist = records.reduce((s, r) => s + Number(r.distanceKm || 0), 0);
+      const sumKcal = records.reduce((s, r) => s + Number(r.kcalConsumed || 0), 0);
+      const sumProt = records.reduce((s, r) => s + Number(r.protConsumed || 0), 0);
+
+      const hrList = records.map(r => Number(r.heartRate || 0)).filter(v => v > 0);
+      const avgHr = hrList.length ? Math.round(hrList.reduce((a, b) => a + b, 0) / hrList.length) : 0;
+
+      const sleepMinsList = records.map(r => {
+        if (!r.sleep || r.sleep === '00:00') return 0;
+        const [hh, mm] = r.sleep.split(':').map(Number);
+        return (hh || 0) * 60 + (mm || 0);
+      }).filter(v => v > 0);
+      const avgSleepMins = sleepMinsList.length ? Math.round(sleepMinsList.reduce((a, b) => a + b, 0) / sleepMinsList.length) : 0;
+      const avgSleepFmt = `${String(Math.floor(avgSleepMins / 60)).padStart(2, '0')}:${String(avgSleepMins % 60).padStart(2, '0')} h`;
+
+      const firstW = records[0] ? Number(records[0].weightKg || 77.6) : 77.6;
+      const lastW = records[records.length - 1] ? Number(records[records.length - 1].weightKg || 77.6) : 77.6;
+      const deltaW = Math.round((lastW - firstW) * 10) / 10;
+
+      document.getElementById('biAvgSteps').textContent = Math.round(sumSteps / count).toLocaleString('pt-BR');
+      document.getElementById('biTotalDist').textContent = `${sumDist.toFixed(1)} km no período`;
+      document.getElementById('biAvgKcal').textContent = `${Math.round(sumKcal / count)} kcal`;
+      document.getElementById('biAvgProt').textContent = `Média ${Math.round(sumProt / count)}g proteína`;
+      document.getElementById('biAvgSleep').textContent = avgSleepFmt;
+      document.getElementById('biAvgHr').textContent = avgHr ? `FC Média: ${avgHr} bpm` : 'FC Média: -- bpm';
+      document.getElementById('biWeightDelta').textContent = `${deltaW > 0 ? '+' : ''}${deltaW.toFixed(1)} kg`;
+      document.getElementById('biRecordDaysCount').textContent = `${records.length} dia(s) na base`;
+
+      // Gráfico de Barras SVG de Passos
+      const svg = document.getElementById('biStepsChartSvg');
+      if (svg) {
+        const chartSlice = records.slice(-10);
+        const maxSteps = Math.max(8000, ...chartSlice.map(r => Number(r.steps || 0)));
+        const barAreaW = 280 / Math.max(1, chartSlice.length);
+        const barW = Math.min(22, Math.max(8, barAreaW * 0.58));
+
+        svg.innerHTML = chartSlice.map((r, idx) => {
+          const val = Number(r.steps || 0);
+          const h = Math.max(3, Math.round((val / maxSteps) * 62));
+          const x = 10 + idx * barAreaW + (barAreaW - barW) / 2;
+          const y = 72 - h;
+          const dayLbl = r.date ? r.date.slice(8, 10) + '/' + r.date.slice(5, 7) : '';
+          const fill = val >= 8000 ? '#34D399' : (val > 0 ? '#38BDF8' : '#1E293B');
+          return `
+            <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="3" fill="${fill}" />
+            ${val > 0 ? `<text x="${x + barW / 2}" y="${y - 3}" text-anchor="middle" fill="#CBD5E1" font-size="7.5" font-weight="bold">${val >= 1000 ? (val / 1000).toFixed(1) + 'k' : val}</text>` : ''}
+            <text x="${x + barW / 2}" y="85" text-anchor="middle" fill="#64748B" font-size="7.5">${dayLbl}</text>
+          `;
+        }).join('');
+      }
+
+      // Tabela Analítica Diária (mais recente no topo)
+      const tbody = document.getElementById('biAnalyticsTableBody');
+      if (tbody) {
+        const rev = [...records].reverse();
+        tbody.innerHTML = rev.map(r => `
+          <tr class="hover:bg-white/[0.03]">
+            <td class="py-2 px-2.5 font-mono text-emerald-300 font-semibold">${formatIsoDateBR(r.date).slice(0, 5)} <span class="text-slate-500">${getWeekdayShortBR(r.date)}</span></td>
+            <td class="py-2 px-2.5 font-semibold">${Number(r.weightKg || 0).toFixed(1)} kg</td>
+            <td class="py-2 px-2.5">${Number(r.steps || 0).toLocaleString('pt-BR')}</td>
+            <td class="py-2 px-2.5 text-emerald-300">${Number(r.distanceKm || 0).toFixed(1)} km</td>
+            <td class="py-2 px-2.5 text-indigo-300">${r.sleep || '00:00'}</td>
+            <td class="py-2 px-2.5 text-rose-400">${r.heartRate ? r.heartRate + ' bpm' : '--'}</td>
+            <td class="py-2 px-2.5 font-semibold">${Math.round(r.kcalConsumed || 0)}</td>
+            <td class="py-2 px-2.5 text-sky-400">${Math.round(r.protConsumed || 0)}g</td>
+            <td class="py-2 px-2.5">${Math.round(r.waterMl || 0)} ml</td>
+          </tr>
+        `).join('');
+      }
     }
 
     function handleDietFileUpload(e) {
@@ -2549,6 +2970,7 @@
         document.getElementById('bodyVisceral').textContent = `Visceral: ${latestBody.visceral || 7} · IMC ${latestBody.bmi || 25.6}`;
       }
       renderWeightSvgChart();
+      renderBiDashboard();
 
       const wHistEl = document.getElementById('workoutHistoryList');
       if (appState.workouts.length === 0) {
@@ -2631,6 +3053,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      syncTodayToBiHistory();
       switchWorkoutFormType('forca');
       renderUI();
       if ('serviceWorker' in navigator) {
