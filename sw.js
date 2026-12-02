@@ -1,9 +1,8 @@
+// CHANGELOG v2.4.1:
+// - Atualização do cache para 'rotina-fit-v2.4.1' com correção do seletor híbrido de Duração (Horas/Minutos digitáveis e com setas +/-) e remoção de cercas markdown soltas.
+// - Limpeza automática de todos os caches antigos no evento activate.
 
-// CHANGELOG v2.4.0:
-// - Atualização do cache para 'rotina-fit-v2.4.0' incluindo o Painel Analítico BI, sincronização retroativa de 14 dias e exportação CSV/JSON.
-// - Limpeza automática dos caches anteriores no evento activate.
-
-const CACHE = 'rotina-fit-v2.4.0';
+const CACHE = 'rotina-fit-v2.4.1';
 
 // Arquivos essenciais do aplicativo para funcionamento offline (App Shell)
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
@@ -17,7 +16,7 @@ self.addEventListener("install", e => {
   );
 });
 
-// Evento de ativação: remove todos os caches antigos que não correspondem à versão v2.4.0
+// Evento de ativação: remove todos os caches antigos que não correspondem à versão v2.4.1
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
