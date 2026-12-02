@@ -1,14 +1,13 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <!-- CHANGELOG v2.4.0:
-       - Novo Painel Analítico BI na aba 'Treino & Corpo' com KPIs consolidados, gráfico de barras de atividade (7d/14d) e tabela diária.
-       - Sincronização retroativa de até 14 dias da Google Health API alimentando automaticamente a base analítica diária.
-       - Exportação 1-clique em CSV (UTF-8 BOM com separador ';' pronto para Power BI / Excel) e Dataset JSON tabular. -->
-  <title>Rotina Fit · v2.4.0</title>
+  <!-- CHANGELOG v2.4.1:
+       - Auditoria de código e remoção de duplicidades / cercas markdown soltas no início e fim dos arquivos.
+       - Novo controle híbrido de Duração (Horas + Minutos digitáveis e com botões de incremento/decremento +/-) no Registro de Sessão (Força e Esteira) e Sono.
+       - Padronização de IDs únicos e limpeza de funções legadas de máscara de duração. -->
+  <title>Rotina Fit · v2.4.1</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -45,6 +44,10 @@
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
     }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 1;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col items-center justify-start selection:bg-emerald-500/30 selection:text-emerald-200">
@@ -63,7 +66,7 @@
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="font-display font-bold text-base tracking-tight text-white leading-none">Rotina Fit</h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">v2.4.0</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">v2.4.1</span>
           </div>
           <p id="headerDateLabel" class="text-[11px] text-slate-400 mt-0.5">Rodrigo · Plano Definição</p>
         </div>
@@ -390,19 +393,45 @@
               <label class="text-[11px] text-slate-400 block mb-1">Divisão / Grupo Muscular</label>
               <input type="text" id="forcaTitle" placeholder="Ex: Treino A - Peito, Ombro e Tríceps" required class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white focus:outline-none focus:border-emerald-500">
             </div>
-            <div class="grid grid-cols-2 gap-2.5">
-              <div>
-                <label class="text-[11px] text-slate-400 block mb-1">Duração (00:00 h)</label>
-                <input type="text" inputmode="numeric" maxlength="5" id="forcaDuration" value="00:50" placeholder="00:50" oninput="maskDurationInput(this)" required class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white font-mono text-center focus:outline-none focus:border-emerald-500">
+
+            <!-- SELETOR HÍBRIDO DE DURAÇÃO (HORAS E MINUTOS COM SETAS + DIGITAÇÃO) -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-[11px] text-slate-400">Duração (Horas : Minutos)</label>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="setDurationPreset('forca', 0, 40)" class="px-1.5 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[10px] text-slate-300">40m</button>
+                  <button type="button" onclick="setDurationPreset('forca', 0, 50)" class="px-1.5 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[10px] text-slate-300">50m</button>
+                  <button type="button" onclick="setDurationPreset('forca', 1, 0)" class="px-1.5 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[10px] text-slate-300">1h</button>
+                </div>
               </div>
-              <div>
-                <label class="text-[11px] text-slate-400 block mb-1">Intensidade / RPE</label>
-                <select id="forcaRpe" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white focus:outline-none focus:border-emerald-500">
-                  <option value="Moderada">Moderada</option>
-                  <option value="Alta (Foco Carga)" selected>Alta (Foco Carga)</option>
-                  <option value="Intensa / Falha">Intensa / Falha</option>
-                </select>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="flex items-center bg-[#0C121E] border border-white/10 rounded-xl p-1">
+                  <button type="button" onclick="stepDurationUnit('forcaHours', -1, 23)" aria-label="Diminuir horas" class="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 text-slate-200 font-bold text-sm active:scale-90">−</button>
+                  <div class="flex-1 text-center">
+                    <input type="number" inputmode="numeric" min="0" max="23" id="forcaHours" value="0" onchange="clampNumberInput(this, 0, 23)" class="w-full bg-transparent text-center font-mono font-bold text-sm text-white focus:outline-none">
+                    <span class="text-[9px] text-slate-400 block -mt-0.5">horas</span>
+                  </div>
+                  <button type="button" onclick="stepDurationUnit('forcaHours', 1, 23)" aria-label="Aumentar horas" class="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 text-emerald-400 font-bold text-sm active:scale-90">+</button>
+                </div>
+
+                <div class="flex items-center bg-[#0C121E] border border-white/10 rounded-xl p-1">
+                  <button type="button" onclick="stepDurationUnit('forcaMinutes', -5, 59)" aria-label="Diminuir minutos" class="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 text-slate-200 font-bold text-sm active:scale-90">−</button>
+                  <div class="flex-1 text-center">
+                    <input type="number" inputmode="numeric" min="0" max="59" id="forcaMinutes" value="50" onchange="clampNumberInput(this, 0, 59)" class="w-full bg-transparent text-center font-mono font-bold text-sm text-white focus:outline-none">
+                    <span class="text-[9px] text-slate-400 block -mt-0.5">min</span>
+                  </div>
+                  <button type="button" onclick="stepDurationUnit('forcaMinutes', 5, 59)" aria-label="Aumentar minutos" class="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 text-emerald-400 font-bold text-sm active:scale-90">+</button>
+                </div>
               </div>
+            </div>
+
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Intensidade / RPE</label>
+              <select id="forcaRpe" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white focus:outline-none focus:border-emerald-500">
+                <option value="Moderada">Moderada</option>
+                <option value="Alta (Foco Carga)" selected>Alta (Foco Carga)</option>
+                <option value="Intensa / Falha">Intensa / Falha</option>
+              </select>
             </div>
             <button type="submit" class="w-full touch-target rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition active:scale-95">Salvar Treino de Musculação</button>
           </form>
@@ -411,22 +440,48 @@
             <div class="grid grid-cols-2 gap-2.5">
               <div>
                 <label class="text-[11px] text-slate-400 block mb-1">Distância (km)</label>
-                <input type="number" step="0.1" id="esteiraDist" value="4.0" required class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white focus:outline-none focus:border-emerald-500">
+                <input type="number" step="0.1" inputmode="decimal" id="esteiraDist" value="4.0" required class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white focus:outline-none focus:border-emerald-500">
               </div>
-              <div>
-                <label class="text-[11px] text-slate-400 block mb-1">Duração (00:00 h)</label>
-                <input type="text" inputmode="numeric" maxlength="5" id="esteiraDuration" value="00:25" placeholder="00:25" oninput="maskDurationInput(this)" required class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white font-mono text-center focus:outline-none focus:border-emerald-500">
-              </div>
-            </div>
-            <div class="grid grid-cols-2 gap-2.5">
               <div>
                 <label class="text-[11px] text-slate-400 block mb-1">Velocidade Média (km/h)</label>
-                <input type="number" step="0.1" id="esteiraSpeed" value="9.6" required class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white focus:outline-none focus:border-emerald-500">
+                <input type="number" step="0.1" inputmode="decimal" id="esteiraSpeed" value="9.6" required class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white focus:outline-none focus:border-emerald-500">
               </div>
-              <div>
-                <label class="text-[11px] text-slate-400 block mb-1">Tiros / Protocolo</label>
-                <input type="text" id="esteiraNotes" value="4 tiros 1 min @ 12 km/h" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white focus:outline-none focus:border-emerald-500">
+            </div>
+
+            <!-- SELETOR HÍBRIDO DE DURAÇÃO ESTEIRA (HORAS E MINUTOS COM SETAS + DIGITAÇÃO) -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-[11px] text-slate-400">Duração (Horas : Minutos)</label>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="setDurationPreset('esteira', 0, 20)" class="px-1.5 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[10px] text-slate-300">20m</button>
+                  <button type="button" onclick="setDurationPreset('esteira', 0, 30)" class="px-1.5 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[10px] text-slate-300">30m</button>
+                  <button type="button" onclick="setDurationPreset('esteira', 0, 45)" class="px-1.5 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[10px] text-slate-300">45m</button>
+                </div>
               </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="flex items-center bg-[#0C121E] border border-white/10 rounded-xl p-1">
+                  <button type="button" onclick="stepDurationUnit('esteiraHours', -1, 23)" aria-label="Diminuir horas" class="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 text-slate-200 font-bold text-sm active:scale-90">−</button>
+                  <div class="flex-1 text-center">
+                    <input type="number" inputmode="numeric" min="0" max="23" id="esteiraHours" value="0" onchange="clampNumberInput(this, 0, 23)" class="w-full bg-transparent text-center font-mono font-bold text-sm text-white focus:outline-none">
+                    <span class="text-[9px] text-slate-400 block -mt-0.5">horas</span>
+                  </div>
+                  <button type="button" onclick="stepDurationUnit('esteiraHours', 1, 23)" aria-label="Aumentar horas" class="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 text-emerald-400 font-bold text-sm active:scale-90">+</button>
+                </div>
+
+                <div class="flex items-center bg-[#0C121E] border border-white/10 rounded-xl p-1">
+                  <button type="button" onclick="stepDurationUnit('esteiraMinutes', -5, 59)" aria-label="Diminuir minutos" class="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 text-slate-200 font-bold text-sm active:scale-90">−</button>
+                  <div class="flex-1 text-center">
+                    <input type="number" inputmode="numeric" min="0" max="59" id="esteiraMinutes" value="25" onchange="clampNumberInput(this, 0, 59)" class="w-full bg-transparent text-center font-mono font-bold text-sm text-white focus:outline-none">
+                    <span class="text-[9px] text-slate-400 block -mt-0.5">min</span>
+                  </div>
+                  <button type="button" onclick="stepDurationUnit('esteiraMinutes', 5, 59)" aria-label="Aumentar minutos" class="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 text-emerald-400 font-bold text-sm active:scale-90">+</button>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">Tiros / Protocolo</label>
+              <input type="text" id="esteiraNotes" value="4 tiros 1 min @ 12 km/h" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white focus:outline-none focus:border-emerald-500">
             </div>
             <button type="submit" class="w-full touch-target rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition active:scale-95">Salvar Sessão de Esteira / Corrida</button>
           </form>
@@ -816,27 +871,44 @@
         <div class="grid grid-cols-2 gap-2.5">
           <div>
             <label class="text-[11px] text-slate-400 block mb-1">👟 Passos hoje</label>
-            <input type="number" id="inGhSteps" placeholder="2052" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white">
-          </div>
-          <div>
-            <label class="text-[11px] text-slate-400 block mb-1">😴 Sono (00:00 h)</label>
-            <input type="text" inputmode="numeric" maxlength="5" id="inGhSleep" placeholder="04:21" oninput="maskDurationInput(this)" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white font-mono">
+            <input type="number" inputmode="numeric" id="inGhSteps" placeholder="2052" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white">
           </div>
           <div>
             <label class="text-[11px] text-slate-400 block mb-1">❤️ Freq. Cardíaca (bpm)</label>
-            <input type="number" id="inGhHr" placeholder="91" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white">
+            <input type="number" inputmode="numeric" id="inGhHr" placeholder="91" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white">
+          </div>
+          <div class="col-span-2">
+            <label class="text-[11px] text-slate-400 block mb-1">😴 Sono (Horas : Minutos)</label>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="flex items-center bg-[#0C121E] border border-white/10 rounded-xl p-1">
+                <button type="button" onclick="stepDurationUnit('inGhSleepHours', -1, 23)" class="w-9 h-9 rounded-lg bg-white/5 text-slate-200 font-bold text-sm">−</button>
+                <div class="flex-1 text-center">
+                  <input type="number" inputmode="numeric" min="0" max="23" id="inGhSleepHours" value="7" onchange="clampNumberInput(this, 0, 23)" class="w-full bg-transparent text-center font-mono font-bold text-sm text-white focus:outline-none">
+                  <span class="text-[9px] text-slate-400 block -mt-0.5">horas</span>
+                </div>
+                <button type="button" onclick="stepDurationUnit('inGhSleepHours', 1, 23)" class="w-9 h-9 rounded-lg bg-white/5 text-emerald-400 font-bold text-sm">+</button>
+              </div>
+              <div class="flex items-center bg-[#0C121E] border border-white/10 rounded-xl p-1">
+                <button type="button" onclick="stepDurationUnit('inGhSleepMinutes', -5, 59)" class="w-9 h-9 rounded-lg bg-white/5 text-slate-200 font-bold text-sm">−</button>
+                <div class="flex-1 text-center">
+                  <input type="number" inputmode="numeric" min="0" max="59" id="inGhSleepMinutes" value="0" onchange="clampNumberInput(this, 0, 59)" class="w-full bg-transparent text-center font-mono font-bold text-sm text-white focus:outline-none">
+                  <span class="text-[9px] text-slate-400 block -mt-0.5">min</span>
+                </div>
+                <button type="button" onclick="stepDurationUnit('inGhSleepMinutes', 5, 59)" class="w-9 h-9 rounded-lg bg-white/5 text-emerald-400 font-bold text-sm">+</button>
+              </div>
+            </div>
           </div>
           <div>
             <label class="text-[11px] text-slate-400 block mb-1">📍 Distância (km)</label>
-            <input type="number" step="0.1" id="inGhDist" placeholder="1.5" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white">
+            <input type="number" step="0.1" inputmode="decimal" id="inGhDist" placeholder="1.5" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white">
           </div>
           <div>
             <label class="text-[11px] text-slate-400 block mb-1">📅 Dias c/ Exercício (sem.)</label>
-            <input type="number" min="0" max="7" id="inGhActiveDays" placeholder="5" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white">
+            <input type="number" min="0" max="7" inputmode="numeric" id="inGhActiveDays" placeholder="5" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white">
           </div>
-          <div>
+          <div class="col-span-2">
             <label class="text-[11px] text-slate-400 block mb-1">⚖️ Peso sincronizado (kg)</label>
-            <input type="number" step="0.1" id="inGhWeight" placeholder="77.6" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white">
+            <input type="number" step="0.1" inputmode="decimal" id="inGhWeight" placeholder="77.6" class="w-full touch-target rounded-xl bg-[#0C121E] border border-white/10 px-3 text-sm text-white">
           </div>
         </div>
         <button type="submit" class="w-full touch-target rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm">Salvar Métricas Health</button>
@@ -1215,7 +1287,7 @@
         ],
         meals: JSON.parse(JSON.stringify(DAIANE_DEFAULT_MEALS)),
         workouts: [],
-        dailyHistory: {}, // Chave YYYY-MM-DD -> registro analítico consolidado
+        dailyHistory: {},
         healthApi: {
           clientId: DEFAULT_GOOGLE_CLIENT_ID,
           connected: false,
@@ -1676,17 +1748,36 @@
       );
     }
 
-    // TREINOS COM DURAÇÃO 00:00 H
-    function maskDurationInput(el) {
-      let digits = el.value.replace(/\D/g, '').slice(0, 4);
-      if (digits.length === 0) {
-        el.value = '';
-        return;
-      }
-      digits = digits.padStart(4, '0');
-      const hh = digits.slice(0, 2);
-      const mm = Math.min(59, parseInt(digits.slice(2, 4), 10)).toString().padStart(2, '0');
-      el.value = `${hh}:${mm}`;
+    // CONTROLES DE DURAÇÃO MOBILE (SETAS +/- E DIGITAÇÃO DIRETA)
+    function clampNumberInput(el, minVal, maxVal) {
+      let v = parseInt(el.value, 10);
+      if (isNaN(v)) v = minVal;
+      v = Math.max(minVal, Math.min(maxVal, v));
+      el.value = v;
+      return v;
+    }
+
+    function stepDurationUnit(inputId, delta, maxVal) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      let cur = parseInt(el.value, 10) || 0;
+      let next = cur + delta;
+      if (next > maxVal) next = 0;
+      if (next < 0) next = maxVal === 59 ? 55 : maxVal;
+      el.value = next;
+    }
+
+    function setDurationPreset(prefix, hours, mins) {
+      const hEl = document.getElementById(`${prefix}Hours`);
+      const mEl = document.getElementById(`${prefix}Minutes`);
+      if (hEl) hEl.value = hours;
+      if (mEl) mEl.value = mins;
+    }
+
+    function buildFormattedDuration(hours, mins) {
+      const h = Math.max(0, Math.min(23, parseInt(hours, 10) || 0));
+      const m = Math.max(0, Math.min(59, parseInt(mins, 10) || 0));
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
     }
 
     function parseDurationToMinutes(hhmmStr) {
@@ -1694,11 +1785,6 @@
       const hh = parseInt(clean.slice(0, 2), 10) || 0;
       const mm = parseInt(clean.slice(2, 4), 10) || 0;
       return Math.max(1, hh * 60 + mm);
-    }
-
-    function formatDurationHHMM(hhmmStr) {
-      const clean = (hhmmStr || '00:45').replace(/\D/g, '').padStart(4, '0');
-      return `${clean.slice(0, 2)}:${clean.slice(2, 4)}`;
     }
 
     function goToWorkoutForm(type) {
@@ -1724,8 +1810,10 @@
       const todayLabel = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
       if (type === 'forca') {
         const title = document.getElementById('forcaTitle').value.trim();
-        const durFormatted = formatDurationHHMM(document.getElementById('forcaDuration').value);
-        const mins = parseDurationToMinutes(durFormatted);
+        const h = clampNumberInput(document.getElementById('forcaHours'), 0, 23);
+        const m = clampNumberInput(document.getElementById('forcaMinutes'), 0, 59);
+        const durFormatted = buildFormattedDuration(h, m);
+        const mins = Math.max(1, h * 60 + m);
         const rpe = document.getElementById('forcaRpe').value;
         const kcal = Math.round(mins * 6.5);
         appState.workouts.unshift({
@@ -1740,7 +1828,9 @@
         document.getElementById('forcaTitle').value = '';
       } else {
         const dist = parseFloat(document.getElementById('esteiraDist').value) || 0;
-        const durFormatted = formatDurationHHMM(document.getElementById('esteiraDuration').value);
+        const h = clampNumberInput(document.getElementById('esteiraHours'), 0, 23);
+        const m = clampNumberInput(document.getElementById('esteiraMinutes'), 0, 59);
+        const durFormatted = buildFormattedDuration(h, m);
         const speed = parseFloat(document.getElementById('esteiraSpeed').value) || 0;
         const notes = document.getElementById('esteiraNotes').value.trim();
         const kcal = Math.round(dist * 75);
@@ -2000,7 +2090,7 @@
         return;
       }
 
-      // 1. Passos dos últimos 14 dias (alimenta histórico BI diário + hoje)
+      // 1. Passos dos últimos 14 dias
       try {
         const stepQueries = [
           { dataTypeName: 'com.google.step_count.delta' },
@@ -2041,7 +2131,7 @@
         });
       } catch (e) {}
 
-      // 2. Distância dos últimos 14 dias (alimenta histórico BI diário + hoje)
+      // 2. Distância dos últimos 14 dias
       try {
         const distQueries = [
           { dataTypeName: 'com.google.distance.delta' },
@@ -2083,7 +2173,7 @@
         });
       } catch (e) {}
 
-      // 3. Frequência Cardíaca (últimos 7 dias por bucket diário)
+      // 3. Frequência Cardíaca
       try {
         const hrRes = await fetch(aggEndpoint, {
           method: 'POST',
@@ -2117,7 +2207,7 @@
         }
       } catch (e) {}
 
-      // 4. Sono (últimos 7 dias via sessions activityType=72)
+      // 4. Sono
       try {
         const sleepRes = await fetch(`https://www.googleapis.com/fitness/v1/users/me/sessions?startTime=${new Date(sevenDaysAgo).toISOString()}&endTime=${now.toISOString()}&activityType=72`, {
           headers
@@ -2162,7 +2252,7 @@
         }
       } catch (e) {}
 
-      // 6. Peso histórico (últimos 30 dias)
+      // 6. Peso histórico
       try {
         const datasetId = `${thirtyDaysAgo}000000-${endTimeMillis}000000`;
         const wStreams = [
@@ -2225,7 +2315,9 @@
     function openHealthMetricsModal() {
       const m = (appState.healthApi && appState.healthApi.metrics) || {};
       document.getElementById('inGhSteps').value = m.steps || 0;
-      document.getElementById('inGhSleep').value = m.sleep || '07:00';
+      const [sH, sM] = (m.sleep || '07:00').split(':').map(v => parseInt(v, 10) || 0);
+      document.getElementById('inGhSleepHours').value = sH;
+      document.getElementById('inGhSleepMinutes').value = sM;
       document.getElementById('inGhHr').value = m.heartRate || 68;
       document.getElementById('inGhDist').value = m.distanceKm || 0;
       document.getElementById('inGhActiveDays').value = m.activeDays ?? 5;
@@ -2237,9 +2329,11 @@
       e.preventDefault();
       if (!appState.healthApi) appState.healthApi = { clientId: '', connected: false, lastSync: '', metrics: {}, logs: [] };
       const weightVal = parseFloat(document.getElementById('inGhWeight').value) || 77.6;
+      const sH = clampNumberInput(document.getElementById('inGhSleepHours'), 0, 23);
+      const sM = clampNumberInput(document.getElementById('inGhSleepMinutes'), 0, 59);
       appState.healthApi.metrics = {
         steps: parseInt(document.getElementById('inGhSteps').value, 10) || 0,
-        sleep: formatDurationHHMM(document.getElementById('inGhSleep').value || '00:00'),
+        sleep: buildFormattedDuration(sH, sM),
         heartRate: parseInt(document.getElementById('inGhHr').value, 10) || 0,
         distanceKm: parseFloat(document.getElementById('inGhDist').value) || 0,
         activeDays: Math.min(7, Math.max(0, parseInt(document.getElementById('inGhActiveDays').value, 10) || 0)),
@@ -2376,7 +2470,7 @@
         treino_kcal: Math.round(r.workoutKcal || 0)
       }));
       const payload = {
-        fonte: 'Rotina Fit v2.4.0',
+        fonte: 'Rotina Fit v2.4.1',
         exportado_em: new Date().toISOString(),
         usuario: 'Rodrigo',
         plano: appState.planTitle,
