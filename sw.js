@@ -1,8 +1,8 @@
-// CHANGELOG v2.4.1:
-// - Atualização do cache para 'rotina-fit-v2.4.1' com correção do seletor híbrido de Duração (Horas/Minutos digitáveis e com setas +/-) e remoção de cercas markdown soltas.
+// CHANGELOG v2.5.3:
+// - Atualização do cache para 'rotina-fit-v2.5.3' com unificação da aba Treino & Corpo + Analítico BI e sincronização realtime de peso da API no gráfico corporal.
 // - Limpeza automática de todos os caches antigos no evento activate.
 
-const CACHE = 'rotina-fit-v2.4.1';
+const CACHE = 'rotina-fit-v2.5.3';
 
 // Arquivos essenciais do aplicativo para funcionamento offline (App Shell)
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
@@ -16,7 +16,7 @@ self.addEventListener("install", e => {
   );
 });
 
-// Evento de ativação: remove todos os caches antigos que não correspondem à versão v2.4.1
+// Evento de ativação: remove todos os caches antigos que não correspondem à versão v2.5.3
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
