@@ -1,13 +1,13 @@
-// CHANGELOG v2.5.3:
-// - Atualização do cache para 'rotina-fit-v2.5.3' com unificação da aba Treino & Corpo + Analítico BI e sincronização realtime de peso da API no gráfico corporal.
-// - Limpeza automática de todos os caches antigos no evento activate.
+// CHANGELOG v2.5.4:
+// - Atualização do cache para 'rotina-fit-v2.5.4' com restauração completa do HTML/CSS/JS da aplicação e limpeza de cercas de markdown.
+// - Remoção automática de caches de versões anteriores no evento activate.
 
-const CACHE = 'rotina-fit-v2.5.3';
+const CACHE = 'rotina-fit-v2.5.4';
 
 // Arquivos essenciais do aplicativo para funcionamento offline (App Shell)
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
-// Evento de instalação: abre o novo cache, armazena os arquivos essenciais e ativa imediatamente
+// Evento de instalação: armazena o App Shell no novo cache e ativa imediatamente
 self.addEventListener("install", e => {
   e.waitUntil(
     caches.open(CACHE)
@@ -16,7 +16,7 @@ self.addEventListener("install", e => {
   );
 });
 
-// Evento de ativação: remove todos os caches antigos que não correspondem à versão v2.5.3
+// Evento de ativação: limpa todas as versões antigas de cache
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
@@ -25,10 +25,9 @@ self.addEventListener("activate", e => {
   );
 });
 
-// Evento fetch: estratégia Network First com atualização de cache e fallback offline seguro
+// Evento fetch: Network First com fallback offline seguro
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
-  // Ignora requisições que não sejam GET ou que sejam de domínios externos
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
 
   e.respondWith(
