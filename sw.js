@@ -1,11 +1,15 @@
+// CHANGELOG v2.5.5:
+// - Cache atualizado para 'rotina-fit-v2.5.5'.
+// - Módulo de musculação Panobianco (treino-panobianco.js) incluído no App Shell para funcionar offline.
+//
 // CHANGELOG v2.5.4:
 // - Atualização do cache para 'rotina-fit-v2.5.4' com restauração completa do HTML/CSS/JS da aplicação e limpeza de cercas de markdown.
 // - Remoção automática de caches de versões anteriores no evento activate.
 
-const CACHE = 'rotina-fit-v2.5.4';
+const CACHE = 'rotina-fit-v2.5.5';
 
 // Arquivos essenciais do aplicativo para funcionamento offline (App Shell)
-const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "treino-panobianco.js"];
 
 // Evento de instalação: armazena o App Shell no novo cache e ativa imediatamente
 self.addEventListener("install", e => {
