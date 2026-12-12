@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
 
-  <!-- CHANGELOG v2.6.4:
+  <!-- CHANGELOG v2.6.6:
        - Botão "Pesar na balança (Bluetooth)" no modal de medição: lê o peso por broadcast BLE (balança OKOK/Chipsea) via Web Bluetooth.
        -->
   <!-- CHANGELOG v2.5.4:
@@ -19,7 +19,7 @@
        - Aba 'Treino & Corpo' unificada com Composição Corporal Realtime (Fitdays + Google Health API), Registro de Sessão (Horas/Minutos com setas -/+), e Analítico & Exportação BI (7d/14d/30d, CSV/JSON).
        - Virada automática de dia após 23:59 preservando todo o histórico diário e estoque de 15 dias.
        - Renovação silenciosa automática do token OAuth Google e cache 'rotina-fit-v2.5.4'. -->
-  <title>Rotina Fit · v2.6.4</title>
+  <title>Rotina Fit · v2.6.6</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -63,7 +63,7 @@
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="font-display font-bold text-base tracking-tight text-white leading-none">Rotina Fit</h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">v2.6.4</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">v2.6.6</span>
           </div>
           <p id="headerDateLabel" class="text-[11px] text-slate-400 mt-0.5">Rodrigo · Plano Definição</p>
         </div>
@@ -285,12 +285,16 @@
           </div>
         </div>
 
-        <div class="bg-[#0C121E] rounded-xl p-3 border border-white/[0.05]">
-          <div class="flex items-center justify-between text-[11px] text-slate-400 mb-2">
+        <div class="bg-[#0C121E] rounded-xl p-3 border border-white/[0.05] space-y-2">
+          <div class="flex items-center justify-between text-[11px] text-slate-400">
             <span>Evolução de Peso (kg)</span>
             <span id="bodyLastDateLabel">TMB: 1620 kcal</span>
           </div>
-          <svg id="weightChartSvg" class="w-full h-24 overflow-visible" viewBox="0 0 300 80"></svg>
+          <div id="weightChartChips" class="flex items-center gap-1.5 flex-wrap"></div>
+          <p id="weightChartPick" class="text-[11px] text-slate-300 min-h-[16px]"></p>
+          <svg id="weightChartSvg" class="w-full overflow-visible" style="aspect-ratio:300/150" viewBox="0 0 300 150"></svg>
+          <div id="weightChartStats" class="grid grid-cols-3 gap-2 text-center"></div>
+          <p class="text-[10px] text-slate-500"><span class="text-sky-400">●</span> medições &nbsp;<span class="text-emerald-400">━</span> tendência (média suavizada) &nbsp;<span class="text-amber-400">╌</span> meta</p>
         </div>
       </div>
 
@@ -1300,7 +1304,8 @@
     // Formato observado: [C0 xx] = id do fabricante; dados: peso(2B, big-endian, /100) ...
     // =========================================================================
     let scaleAbort = null, scaleDevice = null, scaleTimer = null, scaleCountdownTimer = null;
-    let scaleLast = null, scaleSame = 0;
+    let scaleLast = null, scaleSame = 0, scaleStableAt = null;
+    let pendingScaleImpedance = null;
     let scalePkts = 0;
     const SCALE_ID_KEY = 'rotina_fit_scale_id';
 
@@ -1359,7 +1364,7 @@
       try { if (scaleDevice) scaleDevice.removeEventListener('advertisementreceived', onScaleAdvert); } catch (e) {}
       clearTimeout(scaleTimer);
       clearInterval(scaleCountdownTimer);
-      scaleAbort = null; scaleDevice = null; scaleLast = null; scaleSame = 0;
+      scaleAbort = null; scaleDevice = null; scaleLast = null; scaleSame = 0; scaleStableAt = null;
       const btn = document.getElementById('scaleBtn');
       if (btn) btn.disabled = false;
     }
@@ -1383,17 +1388,27 @@
           return;
         }
         kg = Math.round(kg * 100) / 100;
-        if (kg === scaleLast) scaleSame++; else { scaleLast = kg; scaleSame = 1; }
+        if (kg === scaleLast) scaleSame++; else { scaleLast = kg; scaleSame = 1; scaleStableAt = null; }
         shown = true;
         const kgTxt = kg.toFixed(2).replace('.', ',');
         if (scaleSame >= 5) {
-          pendingScaleWeight = Math.round(kg * 10) / 10;
-          document.getElementById('bodyWeightInput').value = pendingScaleWeight;
-          setScaleStatus('✅ Peso lido: <b class="text-emerald-300">' + kg.toFixed(2) + ' kg</b>. Toque em <b>Registrar Medição</b> para salvar com os dados do Fitdays.');
-          scaleScreenSet({ title: 'Medição concluída', big: kgTxt + ' kg', state: '✅ Peso estabilizado', raw: '' });
-          stopScale();
-          scaleScreenMode('done');
-          if (typeof showToast === 'function') showToast('Peso lido: ' + kg.toFixed(1) + ' kg');
+          if (!scaleStableAt) scaleStableAt = Date.now();
+          const imp = dv.byteLength >= 4 ? dv.getUint16(2, false) : 0;
+          const waited = Date.now() - scaleStableAt;
+          if (imp > 0 || waited > 25000) {
+            pendingScaleWeight = Math.round(kg * 10) / 10;
+            pendingScaleImpedance = imp > 0 ? imp : null;
+            document.getElementById('bodyWeightInput').value = pendingScaleWeight;
+            const impTxt = imp > 0 ? ' · impedância (bruto): ' + imp : ' · sem impedância (pés descalços e secos?)';
+            setScaleStatus('✅ Peso lido: <b class="text-emerald-300">' + kg.toFixed(2) + ' kg</b>' + impTxt + '. Toque em <b>Registrar Medição</b> para salvar.');
+            scaleScreenSet({ title: 'Medição concluída', big: kgTxt + ' kg', state: '✅ Peso estabilizado' + impTxt, raw: 'bruto final: ' + hex });
+            stopScale();
+            scaleScreenMode('done');
+            if (typeof showToast === 'function') showToast('Peso lido: ' + kg.toFixed(1) + ' kg');
+          } else {
+            setScaleStatus('Peso estável: <b class="text-white">' + kg.toFixed(2) + ' kg</b>. Medindo impedância…');
+            scaleScreenSet({ title: 'Fique parado na balança', big: kgTxt + ' kg', state: '...Medindo composição (fique descalço)...', raw: hex });
+          }
         } else {
           setScaleStatus('Lendo… <b class="text-white">' + kg.toFixed(2) + ' kg</b>');
           scaleScreenSet({ title: 'Fique parado na balança', big: kgTxt + ' kg', state: '...Medindo...', raw: hex });
@@ -1906,7 +1921,7 @@
     function exportBiJson() {
       const records = getBiDatasetRecords(30);
       const payload = {
-        fonte: 'Rotina Fit v2.6.4',
+        fonte: 'Rotina Fit v2.6.6',
         exportado_em: new Date().toISOString(),
         usuario: 'Rodrigo',
         plano: appState.planTitle,
@@ -2095,40 +2110,153 @@
       `).join('');
     }
 
+    // =========================================================================
+    // GRÁFICO DE PESO: períodos, tendência (média suavizada), meta e resumo
+    // =========================================================================
+    let weightChartRange = 30;   // dias; 0 = tudo
+    let weightChartGoal = false;
+    let weightChartSel = null;   // índice do ponto escolhido
+    let weightChartView = { days: [], xs: [] };
+
+    function brToDate(str) {
+      const p = String(str).split('/').map(Number);
+      return new Date(p[2], (p[1] || 1) - 1, p[0] || 1);
+    }
+    function fmtKg(v) { return Number(v).toFixed(1).replace('.', ','); }
+    function setWeightChartRange(d) { weightChartRange = d; weightChartSel = null; renderWeightSvgChart(); }
+    function toggleWeightChartGoal() { weightChartGoal = !weightChartGoal; renderWeightSvgChart(); }
+
     function renderWeightSvgChart() {
       const svg = document.getElementById('weightChartSvg');
       if (!svg) return;
-      const pts = (appState.bodyHistory || []).slice(-10);
-      if (!pts.length) {
-        svg.innerHTML = '';
-        return;
+
+      // Botões de período + meta
+      const chipsEl = document.getElementById('weightChartChips');
+      if (chipsEl) {
+        const opts = [[7, '7d'], [30, '30d'], [90, '90d'], [0, 'Tudo']];
+        chipsEl.innerHTML = opts.map(([d, l]) =>
+          `<button type="button" onclick="setWeightChartRange(${d})" class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${weightChartRange === d ? 'bg-sky-500 text-slate-950' : 'bg-white/5 text-slate-300'}">${l}</button>`
+        ).join('') +
+          `<button type="button" onclick="toggleWeightChartGoal()" class="ml-auto px-2.5 py-1 rounded-lg text-[10px] font-bold ${weightChartGoal ? 'bg-amber-400 text-slate-950' : 'bg-white/5 text-slate-300'}">🎯 Meta</button>`;
       }
-      if (pts.length === 1) {
-        svg.innerHTML = `
-          <line x1="20" y1="42" x2="280" y2="42" stroke="#1E293B" stroke-dasharray="4 4" stroke-width="1.5"/>
-          <circle cx="150" cy="42" r="5" fill="#38BDF8"/>
-          <text x="150" y="26" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="bold">${pts[0].weight.toFixed(1)} kg</text>
-          <text x="150" y="68" text-anchor="middle" fill="#94A3B8" font-size="9">${pts[0].date} (${pts[0].source || 'Fitdays'})</text>
-        `;
-        return;
-      }
-      const weights = pts.map(p => p.weight);
-      const minW = Math.min(...weights) - 0.5;
-      const maxW = Math.max(...weights) + 0.5;
-      const span = Math.max(0.5, maxW - minW);
-      const coords = pts.map((p, idx) => {
-        const x = 24 + (idx * (252 / (pts.length - 1)));
-        const y = 62 - (((p.weight - minW) / span) * 44);
-        return { x, y, ...p };
+      const pickEl = document.getElementById('weightChartPick');
+      const statsEl = document.getElementById('weightChartStats');
+
+      // Um ponto por dia (a última medição do dia vale)
+      const byDay = new Map();
+      (appState.bodyHistory || []).forEach(b => {
+        if (b && b.date && Number(b.weight) > 0) byDay.set(b.date, Number(b.weight));
       });
-      const polyPoints = coords.map(c => `${c.x},${c.y}`).join(' ');
+      let days = Array.from(byDay, ([date, weight]) => ({ date, weight, t: brToDate(date).getTime() }))
+        .filter(d => !isNaN(d.t))
+        .sort((a, b) => a.t - b.t);
+
+      if (weightChartRange > 0) {
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        const cut = today.getTime() - (weightChartRange - 1) * 86400000;
+        days = days.filter(d => d.t >= cut);
+      }
+
+      weightChartView = { days, xs: [] };
+      svg.onclick = null;
+
+      if (!days.length) {
+        svg.innerHTML = '';
+        if (pickEl) pickEl.textContent = '';
+        if (statsEl) statsEl.innerHTML = '<p class="col-span-3 text-[11px] text-slate-500">Sem medições nesse período.</p>';
+        return;
+      }
+
+      const goal = Number(appState.profile && appState.profile.goalWeight) || null;
+
+      if (days.length === 1) {
+        const d = days[0];
+        svg.innerHTML = `
+          <line x1="20" y1="75" x2="280" y2="75" stroke="#1E293B" stroke-dasharray="4 4" stroke-width="1.5"/>
+          <circle cx="150" cy="75" r="5" fill="#38BDF8"/>
+          <text x="150" y="58" text-anchor="middle" fill="#F8FAFC" font-size="13" font-weight="bold">${fmtKg(d.weight)} kg</text>
+          <text x="150" y="102" text-anchor="middle" fill="#94A3B8" font-size="10">${d.date}</text>`;
+        if (pickEl) pickEl.textContent = 'Faça mais medições para ver a evolução.';
+        if (statsEl) statsEl.innerHTML = '';
+        return;
+      }
+
+      // Tendência: média exponencial (suaviza as oscilações do dia a dia)
+      const alpha = 0.3;
+      const ema = [];
+      days.forEach((d, i) => ema.push(i === 0 ? d.weight : alpha * d.weight + (1 - alpha) * ema[i - 1]));
+
+      const vals = days.map(d => d.weight).concat(ema);
+      if (weightChartGoal && goal) vals.push(goal);
+      let minW = Math.min(...vals), maxW = Math.max(...vals);
+      const pad = Math.max(0.3, (maxW - minW) * 0.1);
+      minW -= pad; maxW += pad;
+
+      const L = 34, R = 290, T = 12, B = 122;
+      const t0 = days[0].t, t1 = days[days.length - 1].t;
+      const X = t => L + ((t - t0) / (t1 - t0)) * (R - L);
+      const Y = w => B - ((w - minW) / (maxW - minW)) * (B - T);
+      const pts = days.map((d, i) => ({ x: X(d.t), y: Y(d.weight), ey: Y(ema[i]), ...d }));
+      weightChartView.xs = pts.map(p => p.x);
+
+      if (weightChartSel == null || weightChartSel >= pts.length) weightChartSel = pts.length - 1;
+
+      const mid = (minW + maxW) / 2;
+      const grid = [maxW, mid, minW].map(v =>
+        `<line x1="${L}" y1="${Y(v)}" x2="${R}" y2="${Y(v)}" stroke="#1E293B" stroke-width="1"/>
+         <text x="${L - 4}" y="${Y(v) + 3}" text-anchor="end" fill="#64748B" font-size="8">${fmtKg(v)}</text>`
+      ).join('');
+
+      const goalLine = (weightChartGoal && goal)
+        ? `<line x1="${L}" y1="${Y(goal)}" x2="${R}" y2="${Y(goal)}" stroke="#FBBF24" stroke-width="1.5" stroke-dasharray="5 4"/>
+           <text x="${R}" y="${Y(goal) - 4}" text-anchor="end" fill="#FBBF24" font-size="9" font-weight="bold">Meta ${fmtKg(goal)}</text>`
+        : '';
+
+      const rawLine = pts.map(p => `${p.x},${p.y}`).join(' ');
+      const trendLine = pts.map(p => `${p.x},${p.ey}`).join(' ');
+      const sel = pts[weightChartSel];
+      const dm = str => str.slice(0, 5);
+
       svg.innerHTML = `
-        <polyline fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${polyPoints}"/>
-        ${coords.map((c, idx) => `
-          <circle cx="${c.x}" cy="${c.y}" r="4" fill="#0EA5E9" stroke="#0C121E" stroke-width="1.5"/>
-          ${(idx === 0 || idx === coords.length - 1) ? `<text x="${c.x}" y="${c.y - 8}" text-anchor="middle" fill="#F8FAFC" font-size="9" font-weight="bold">${c.weight.toFixed(1)}</text>` : ''}
-        `).join('')}
-      `;
+        ${grid}
+        ${goalLine}
+        <polyline fill="none" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="1.5" stroke-linejoin="round" points="${rawLine}"/>
+        <polyline fill="none" stroke="#34D399" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" points="${trendLine}"/>
+        ${pts.map((p, i) => `<circle cx="${p.x}" cy="${p.y}" r="${i === weightChartSel ? 5 : 3}" fill="#0EA5E9" stroke="${i === weightChartSel ? '#F8FAFC' : '#0C121E'}" stroke-width="1.5"/>`).join('')}
+        <line x1="${sel.x}" y1="${T}" x2="${sel.x}" y2="${B}" stroke="#F8FAFC" stroke-opacity="0.15" stroke-width="1"/>
+        <text x="${L}" y="140" text-anchor="start" fill="#94A3B8" font-size="9">${dm(days[0].date)}</text>
+        <text x="${R}" y="140" text-anchor="end" fill="#94A3B8" font-size="9">${dm(days[days.length - 1].date)}</text>`;
+
+      // Toque no gráfico escolhe o ponto mais próximo
+      svg.onclick = ev => {
+        const r = svg.getBoundingClientRect();
+        if (!r.width) return;
+        const x = ((ev.clientX - r.left) / r.width) * 300;
+        let best = 0, bd = Infinity;
+        weightChartView.xs.forEach((px, i) => { const d = Math.abs(px - x); if (d < bd) { bd = d; best = i; } });
+        weightChartSel = best;
+        renderWeightSvgChart();
+      };
+
+      if (pickEl) {
+        pickEl.innerHTML = `<b class="text-white">${sel.date}</b> · ${fmtKg(sel.weight)} kg · tendência <span class="text-emerald-400">${fmtKg(ema[weightChartSel])} kg</span>`;
+      }
+
+      // Resumo do período
+      const first = days[0].weight, last = days[days.length - 1].weight;
+      const delta = last - first;
+      const avg = days.reduce((sum, d) => sum + d.weight, 0) / days.length;
+      const spanDays = Math.max(1, (t1 - t0) / 86400000);
+      const perWeek = ((ema[ema.length - 1] - ema[0]) / spanDays) * 7;
+      const towardGoal = goal ? ((goal < last) ? delta < 0 : delta > 0) : delta < 0;
+      const colorOf = v => (Math.abs(v) < 0.05) ? 'text-slate-300' : (((goal && goal < last) ? v < 0 : v > 0) ? 'text-emerald-400' : 'text-rose-400');
+      const sign = v => (v > 0 ? '+' : '') + fmtKg(v);
+      if (statsEl) {
+        statsEl.innerHTML = `
+          <div class="bg-white/[0.03] rounded-lg p-2"><span class="text-[10px] text-slate-400 block">Variação</span><span class="font-display font-bold text-sm ${(Math.abs(delta) < 0.05) ? 'text-slate-300' : (towardGoal ? 'text-emerald-400' : 'text-rose-400')}">${sign(delta)} kg</span></div>
+          <div class="bg-white/[0.03] rounded-lg p-2"><span class="text-[10px] text-slate-400 block">Média</span><span class="font-display font-bold text-sm text-white">${fmtKg(avg)} kg</span></div>
+          <div class="bg-white/[0.03] rounded-lg p-2"><span class="text-[10px] text-slate-400 block">Tendência/sem</span><span class="font-display font-bold text-sm ${colorOf(perWeek)}">${sign(perWeek)} kg</span></div>`;
+      }
     }
 
     function renderBiDashboard() {
