@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
 
-  <!-- CHANGELOG v2.6.1:
+  <!-- CHANGELOG v2.6.3:
        - Botão "Pesar na balança (Bluetooth)" no modal de medição: lê o peso por broadcast BLE (balança OKOK/Chipsea) via Web Bluetooth.
        -->
   <!-- CHANGELOG v2.5.4:
@@ -19,7 +19,7 @@
        - Aba 'Treino & Corpo' unificada com Composição Corporal Realtime (Fitdays + Google Health API), Registro de Sessão (Horas/Minutos com setas -/+), e Analítico & Exportação BI (7d/14d/30d, CSV/JSON).
        - Virada automática de dia após 23:59 preservando todo o histórico diário e estoque de 15 dias.
        - Renovação silenciosa automática do token OAuth Google e cache 'rotina-fit-v2.5.4'. -->
-  <title>Rotina Fit · v2.6.1</title>
+  <title>Rotina Fit · v2.6.3</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -63,7 +63,7 @@
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="font-display font-bold text-base tracking-tight text-white leading-none">Rotina Fit</h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">v2.6.1</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">v2.6.3</span>
           </div>
           <p id="headerDateLabel" class="text-[11px] text-slate-400 mt-0.5">Rodrigo · Plano Definição</p>
         </div>
@@ -258,8 +258,14 @@
             <span id="bodySourceBadge" class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Fitdays + Google Health · 174 cm</span>
             <h2 class="font-display font-bold text-base text-white mt-0.5">Composição Corporal</h2>
           </div>
-          <button onclick="openBodyModal()" class="touch-target px-3 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/30 text-sky-300 font-semibold text-xs transition">+ Medição</button>
         </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="scaleBtn" onclick="weighOnScale(false)" class="touch-target px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/30 text-emerald-300 font-bold text-xs transition active:scale-95">⚖️ + Medição</button>
+          <button type="button" onclick="openBodyModal()" class="touch-target px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition active:scale-95">Registrar Medição</button>
+        </div>
+        <p id="scaleStatus" class="text-[10px] text-slate-400 -mt-1 min-h-[14px] break-words"></p>
+        <div class="text-right -mt-1"><button type="button" onclick="weighOnScale(false,true)" class="text-[10px] text-slate-500 underline">Trocar balança</button></div>
 
         <div class="grid grid-cols-3 gap-2">
           <div class="bg-[#0C121E] p-2.5 rounded-xl border border-white/[0.05]">
@@ -668,10 +674,6 @@
         <button type="button" onclick="closeBodyModal()" class="w-8 h-8 rounded-lg bg-white/5 text-slate-300 font-bold">✕</button>
       </div>
       <div class="grid grid-cols-2 gap-2.5">
-        <div class="col-span-2">
-          <button type="button" id="scaleBtn" onclick="weighOnScale(false)" class="w-full touch-target rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/30 text-emerald-300 font-bold text-xs active:scale-95">⚖️ Pesar na balança (Bluetooth)</button>
-          <p id="scaleStatus" class="text-[10px] text-slate-400 mt-1.5 min-h-[14px]"></p>
-        </div>
         <div>
           <label class="text-[10px] text-slate-400 block mb-1">Peso (kg)</label>
           <input type="number" step="0.1" id="bodyWeightInput" value="77.6" required class="w-full rounded-xl bg-[#0C121E] border border-white/10 px-3 py-2 text-xs text-white">
@@ -1230,10 +1232,12 @@
       renderAll();
     }
 
+    let pendingScaleWeight = null;
+
     function openBodyModal() {
       const last = appState.bodyHistory[appState.bodyHistory.length - 1];
       if (last) {
-        document.getElementById('bodyWeightInput').value = last.weight;
+        document.getElementById('bodyWeightInput').value = (pendingScaleWeight != null) ? pendingScaleWeight : last.weight;
         document.getElementById('bodyMuscleInput').value = last.muscle;
         document.getElementById('bodyFatInput').value = last.fat;
         document.getElementById('bodyVisceralInput').value = last.visceral;
@@ -1242,7 +1246,6 @@
     }
 
     function closeBodyModal() {
-      stopScale();
       document.getElementById('bodyModal').classList.add('hidden');
     }
 
@@ -1289,8 +1292,9 @@
         if (kg === scaleLast) scaleSame++; else { scaleLast = kg; scaleSame = 1; }
         shown = true;
         if (scaleSame >= 5) {
-          document.getElementById('bodyWeightInput').value = kg.toFixed(1);
-          setScaleStatus('✅ Peso estabilizado: <b class="text-emerald-300">' + kg.toFixed(2) + ' kg</b> (bruto: ' + hex + ')');
+          pendingScaleWeight = Math.round(kg * 10) / 10;
+          document.getElementById('bodyWeightInput').value = pendingScaleWeight;
+          setScaleStatus('✅ Peso lido: <b class="text-emerald-300">' + kg.toFixed(2) + ' kg</b>. Toque em <b>Registrar Medição</b> para salvar com os dados do Fitdays.');
           stopScale();
           if (typeof showToast === 'function') showToast('Peso lido: ' + kg.toFixed(1) + ' kg');
         } else {
@@ -1300,7 +1304,19 @@
       if (!shown) setScaleStatus('📡 Pacote #' + scalePkts + ' recebido, sem dados de fabricante.');
     }
 
-    async function weighOnScale(listAll) {
+    const SCALE_ID_KEY = 'rotina_fit_scale_id';
+
+    async function getSavedScale() {
+      if (!navigator.bluetooth || typeof navigator.bluetooth.getDevices !== 'function') return null;
+      try {
+        const id = localStorage.getItem(SCALE_ID_KEY);
+        const devs = await navigator.bluetooth.getDevices();
+        if (!devs || !devs.length) return null;
+        return devs.find(d => d.id === id) || devs[0];
+      } catch (e) { return null; }
+    }
+
+    async function weighOnScale(listAll, forcePair) {
       if (!navigator.bluetooth) {
         setScaleStatus('Bluetooth não disponível aqui. Abra o app no <b>Chrome do Android</b>.');
         return;
@@ -1309,11 +1325,20 @@
       const ids = [];
       for (let hi = 0; hi < 256; hi++) ids.push((hi << 8) | 0xC0);
       try {
-        setScaleStatus('Suba na balança e escolha o aparelho na lista…');
-        const opts = listAll
-          ? { acceptAllDevices: true, optionalManufacturerData: ids }
-          : { filters: ids.map(id => ({ manufacturerData: [{ companyIdentifier: id }] })), optionalManufacturerData: ids };
-        const device = await navigator.bluetooth.requestDevice(opts);
+        let device = null;
+        let fromSaved = false;
+        if (!forcePair) {
+          device = await getSavedScale();
+          fromSaved = !!device;
+        }
+        if (!device) {
+          setScaleStatus('Suba na balança e escolha o aparelho na lista…');
+          const opts = listAll
+            ? { acceptAllDevices: true, optionalManufacturerData: ids }
+            : { filters: ids.map(id => ({ manufacturerData: [{ companyIdentifier: id }] })), optionalManufacturerData: ids };
+          device = await navigator.bluetooth.requestDevice(opts);
+          try { localStorage.setItem(SCALE_ID_KEY, device.id); } catch (e) {}
+        }
         if (typeof device.watchAdvertisements !== 'function') {
           setScaleStatus('Este Chrome não suporta leitura de anúncios. Abra <b>chrome://flags</b>, ative <b>Experimental Web Platform features</b> e reinicie.');
           return;
@@ -1324,15 +1349,15 @@
         device.addEventListener('advertisementreceived', onScaleAdvert);
         await device.watchAdvertisements({ signal: scaleAbort.signal });
         scalePkts = 0;
-        setScaleStatus('Escuta iniciada. Fique parado na balança… (aguardando pacotes)');
+        setScaleStatus(fromSaved ? 'Balança salva. Suba nela e fique parado… (aguardando sinal)' : 'Balança pareada e salva. Fique parado… (aguardando sinal)');
         scaleTimer = setTimeout(() => {
-          setScaleStatus('Tempo esgotado. Pacotes recebidos: ' + scalePkts + '. Tente de novo.');
+          setScaleStatus('Tempo esgotado. Pacotes recebidos: ' + scalePkts + '. Se não for a sua balança, toque em Trocar balança.');
           stopScale();
-        }, 60000);
+        }, 90000);
       } catch (err) {
         stopScale();
         if (err && err.name === 'NotFoundError' && !listAll) {
-          setScaleStatus('Nenhuma balança encontrada. Suba nela para acordar e <a href="#" onclick="weighOnScale(true);return false;" class="underline text-sky-300">listar todos os aparelhos</a>.');
+          setScaleStatus('Nenhuma balança encontrada. Suba nela para acordar e <a href="#" onclick="weighOnScale(true,true);return false;" class="underline text-sky-300">listar todos os aparelhos</a>.');
         } else if (err && err.name === 'NotFoundError') {
           setScaleStatus('Nenhum aparelho escolhido.');
         } else {
@@ -1362,6 +1387,8 @@
         source: 'Fitdays'
       });
       appState.healthApi.metrics.weightKg = weight;
+      pendingScaleWeight = null;
+      setScaleStatus('');
       saveAppState();
       closeBodyModal();
       renderAll();
@@ -1776,7 +1803,7 @@
     function exportBiJson() {
       const records = getBiDatasetRecords(30);
       const payload = {
-        fonte: 'Rotina Fit v2.6.1',
+        fonte: 'Rotina Fit v2.6.3',
         exportado_em: new Date().toISOString(),
         usuario: 'Rodrigo',
         plano: appState.planTitle,
