@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
 
-  <!-- CHANGELOG v2.6.0:
+  <!-- CHANGELOG v2.6.1:
        - Botão "Pesar na balança (Bluetooth)" no modal de medição: lê o peso por broadcast BLE (balança OKOK/Chipsea) via Web Bluetooth.
        -->
   <!-- CHANGELOG v2.5.4:
@@ -19,7 +19,7 @@
        - Aba 'Treino & Corpo' unificada com Composição Corporal Realtime (Fitdays + Google Health API), Registro de Sessão (Horas/Minutos com setas -/+), e Analítico & Exportação BI (7d/14d/30d, CSV/JSON).
        - Virada automática de dia após 23:59 preservando todo o histórico diário e estoque de 15 dias.
        - Renovação silenciosa automática do token OAuth Google e cache 'rotina-fit-v2.5.4'. -->
-  <title>Rotina Fit · v2.6.0</title>
+  <title>Rotina Fit · v2.6.1</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -63,7 +63,7 @@
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="font-display font-bold text-base tracking-tight text-white leading-none">Rotina Fit</h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">v2.6.0</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">v2.6.1</span>
           </div>
           <p id="headerDateLabel" class="text-[11px] text-slate-400 mt-0.5">Rodrigo · Plano Definição</p>
         </div>
@@ -1267,27 +1267,37 @@
       if (btn) btn.disabled = false;
     }
 
+    let scalePkts = 0;
     function onScaleAdvert(ev) {
+      scalePkts++;
+      const hx = dv => Array.from(new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength))
+        .map(b => b.toString(16).padStart(2, '0')).join(' ');
+      let shown = false;
       ev.manufacturerData.forEach((dv, id) => {
-        if ((id & 0xFF) !== 0xC0 || dv.byteLength < 2) return;
+        if (dv.byteLength < 2) return;
+        const hex = hx(dv);
+        const idHex = '0x' + id.toString(16).toUpperCase();
         const raw = dv.getUint16(0, false);
         let kg = raw / 100;
         if (kg < 2 || kg > 300) kg = raw / 10;
-        if (kg < 2 || kg > 300) return;
+        if ((id & 0xFF) !== 0xC0 || kg < 2 || kg > 300) {
+          setScaleStatus('📡 Pacote #' + scalePkts + ' (fora do formato): id ' + idHex + ' · dados ' + hex);
+          shown = true;
+          return;
+        }
         kg = Math.round(kg * 100) / 100;
-        const hex = Array.from(new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength))
-          .map(b => b.toString(16).padStart(2, '0')).join(' ');
-        // Estável = mesmo valor em 5 leituras seguidas
         if (kg === scaleLast) scaleSame++; else { scaleLast = kg; scaleSame = 1; }
+        shown = true;
         if (scaleSame >= 5) {
           document.getElementById('bodyWeightInput').value = kg.toFixed(1);
           setScaleStatus('✅ Peso estabilizado: <b class="text-emerald-300">' + kg.toFixed(2) + ' kg</b> (bruto: ' + hex + ')');
           stopScale();
           if (typeof showToast === 'function') showToast('Peso lido: ' + kg.toFixed(1) + ' kg');
         } else {
-          setScaleStatus('Lendo… <b class="text-white">' + kg.toFixed(2) + ' kg</b> (bruto: ' + hex + ')');
+          setScaleStatus('Lendo… <b class="text-white">' + kg.toFixed(2) + ' kg</b> · pacote #' + scalePkts + ' (bruto: ' + hex + ')');
         }
       });
+      if (!shown) setScaleStatus('📡 Pacote #' + scalePkts + ' recebido, sem dados de fabricante.');
     }
 
     async function weighOnScale(listAll) {
@@ -1313,9 +1323,10 @@
         document.getElementById('scaleBtn').disabled = true;
         device.addEventListener('advertisementreceived', onScaleAdvert);
         await device.watchAdvertisements({ signal: scaleAbort.signal });
-        setScaleStatus('Fique parado na balança…');
+        scalePkts = 0;
+        setScaleStatus('Escuta iniciada. Fique parado na balança… (aguardando pacotes)');
         scaleTimer = setTimeout(() => {
-          setScaleStatus('Tempo esgotado sem leitura estável. Tente de novo.');
+          setScaleStatus('Tempo esgotado. Pacotes recebidos: ' + scalePkts + '. Tente de novo.');
           stopScale();
         }, 60000);
       } catch (err) {
@@ -1765,7 +1776,7 @@
     function exportBiJson() {
       const records = getBiDatasetRecords(30);
       const payload = {
-        fonte: 'Rotina Fit v2.6.0',
+        fonte: 'Rotina Fit v2.6.1',
         exportado_em: new Date().toISOString(),
         usuario: 'Rodrigo',
         plano: appState.planTitle,
