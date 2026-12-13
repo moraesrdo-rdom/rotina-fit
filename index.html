@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
 
-  <!-- CHANGELOG v2.6.8:
+  <!-- CHANGELOG v2.6.9:
        - Botão "Pesar na balança (Bluetooth)" no modal de medição: lê o peso por broadcast BLE (balança OKOK/Chipsea) via Web Bluetooth.
        -->
   <!-- CHANGELOG v2.5.4:
@@ -19,7 +19,7 @@
        - Aba 'Treino & Corpo' unificada com Composição Corporal Realtime (Fitdays + Google Health API), Registro de Sessão (Horas/Minutos com setas -/+), e Analítico & Exportação BI (7d/14d/30d, CSV/JSON).
        - Virada automática de dia após 23:59 preservando todo o histórico diário e estoque de 15 dias.
        - Renovação silenciosa automática do token OAuth Google e cache 'rotina-fit-v2.5.4'. -->
-  <title>Rotina Fit · v2.6.8</title>
+  <title>Rotina Fit · v2.6.9</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -63,7 +63,7 @@
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="font-display font-bold text-base tracking-tight text-white leading-none">Rotina Fit</h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">v2.6.8</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">v2.6.9</span>
           </div>
           <p id="headerDateLabel" class="text-[11px] text-slate-400 mt-0.5">Rodrigo · Plano Definição</p>
         </div>
@@ -715,6 +715,27 @@
         <button type="button" onclick="weighOnScale(false,true)" class="touch-target rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 text-sm">Trocar balança</button>
         <button type="button" onclick="cancelScaleScreen()" class="touch-target rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-semibold text-sm">Fechar</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- POP-UP: SINCRONIZAÇÃO COM O GOOGLE HEALTH                               -->
+  <!-- ======================================================================= -->
+  <div id="syncOverlay" class="hidden fixed inset-0 z-[70] items-center justify-center px-6 bg-black/60 backdrop-blur-sm" style="padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)">
+    <div class="card-surface rounded-3xl p-6 w-full max-w-xs text-center">
+      <div class="relative w-24 h-24 mx-auto">
+        <div id="syncRing" class="absolute inset-0 rounded-full border-4 border-emerald-500/15 border-t-emerald-400 animate-spin"></div>
+        <div class="absolute inset-3 rounded-full bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/30 text-slate-950 text-3xl">
+          <span id="syncIcon">⚡</span>
+        </div>
+      </div>
+      <h3 id="syncTitle" class="font-display font-bold text-lg text-white mt-5">Sincronizando…</h3>
+      <p id="syncStepText" class="text-xs text-slate-400 mt-1 min-h-[16px]">Conectando ao Google…</p>
+      <div class="w-full h-2 bg-[#0C121E] rounded-full overflow-hidden border border-white/[0.05] mt-4">
+        <div id="syncBar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full transition-all duration-500" style="width:5%"></div>
+      </div>
+      <ul id="syncList" class="mt-4 space-y-1.5 text-left px-3"></ul>
+      <button id="syncCloseBtn" type="button" onclick="syncOverlayClose()" class="hidden w-full touch-target mt-5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-semibold text-sm">Fechar</button>
     </div>
   </div>
 
@@ -1583,6 +1604,7 @@
         if (promptMode !== 'none') {
           logHealthEvent('SDK Google Identity ainda carregando. Aguarde 2s e tente novamente.', true);
           showToast('Carregando SDK do Google...');
+          syncOverlayFail('O Google ainda está carregando. Aguarde 2 segundos e tente de novo.');
         }
         return;
       }
@@ -1598,11 +1620,13 @@
             if (onSuccess) onSuccess(resp.access_token);
           } else if (promptMode !== 'none') {
             logHealthEvent('Resposta OAuth sem access_token.', true);
+            syncOverlayFail('O Google não liberou o acesso. Tente conectar de novo.');
           }
         },
         error_callback: (err) => {
           if (promptMode !== 'none') {
             logHealthEvent(`OAuth aviso: ${err && err.type ? err.type : 'janela fechada/bloqueada'}`, true);
+            syncOverlayFail('A janela do Google foi fechada ou bloqueada.');
           }
         }
       });
@@ -1627,7 +1651,86 @@
       });
     }
 
+    // =========================================================================
+    // POP-UP DE CARREGAMENTO DA SINCRONIZAÇÃO (Google Health)
+    // =========================================================================
+    const SYNC_STEPS = ['Conexão', 'Passos', 'Distância', 'Frequência cardíaca', 'Sono', 'Peso'];
+    const SYNC_LABELS = ['Conectando ao Google…', 'Buscando passos…', 'Buscando distância…', 'Lendo a frequência cardíaca…', 'Lendo o sono…', 'Atualizando o peso…'];
+    let syncUI = { open: false, idx: 0, finished: false, failed: false, guard: null, closeTimer: null };
+
+    function syncOverlayRender() {
+      const total = SYNC_STEPS.length;
+      const idx = syncUI.idx;
+      const pct = syncUI.finished ? 100 : Math.max(5, Math.round((idx / total) * 100));
+      document.getElementById('syncBar').style.width = pct + '%';
+      document.getElementById('syncList').innerHTML = SYNC_STEPS.map((name, i) => {
+        const done = syncUI.finished || i < idx;
+        const active = !syncUI.finished && !syncUI.failed && i === idx;
+        const icon = done ? '<span class="text-emerald-400">✓</span>'
+          : active ? '<span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>'
+          : '<span class="text-slate-600">○</span>';
+        const cls = done ? 'text-slate-300' : (active ? 'text-white font-semibold' : 'text-slate-600');
+        return `<li class="flex items-center gap-2 text-xs ${cls}"><span class="w-4 inline-flex justify-center">${icon}</span>${name}</li>`;
+      }).join('');
+    }
+
+    function syncOverlayOpen() {
+      clearTimeout(syncUI.closeTimer);
+      if (!syncUI.open || syncUI.finished || syncUI.failed) {
+        syncUI = { open: true, idx: 0, finished: false, failed: false, guard: syncUI.guard, closeTimer: null };
+      }
+      document.getElementById('syncTitle').textContent = 'Sincronizando…';
+      document.getElementById('syncStepText').textContent = SYNC_LABELS[0];
+      document.getElementById('syncIcon').textContent = '⚡';
+      document.getElementById('syncRing').classList.remove('hidden');
+      document.getElementById('syncCloseBtn').classList.add('hidden');
+      const el = document.getElementById('syncOverlay');
+      el.classList.remove('hidden'); el.classList.add('flex');
+      syncOverlayRender();
+      clearTimeout(syncUI.guard);
+      syncUI.guard = setTimeout(() => syncOverlayFail('Demorou mais do que o esperado. Tente de novo.'), 60000);
+    }
+
+    function syncOverlayStep(i) {
+      if (!syncUI.open || syncUI.finished || syncUI.failed) return;
+      syncUI.idx = i;
+      document.getElementById('syncStepText').textContent = SYNC_LABELS[i] || '';
+      syncOverlayRender();
+    }
+
+    function syncOverlayClose() {
+      clearTimeout(syncUI.guard); clearTimeout(syncUI.closeTimer);
+      syncUI.open = false;
+      const el = document.getElementById('syncOverlay');
+      el.classList.add('hidden'); el.classList.remove('flex');
+    }
+
+    function syncOverlayDone(msg) {
+      if (!syncUI.open) return;
+      clearTimeout(syncUI.guard);
+      syncUI.finished = true;
+      document.getElementById('syncTitle').textContent = 'Tudo certo!';
+      document.getElementById('syncStepText').textContent = msg || 'Dados atualizados.';
+      document.getElementById('syncIcon').textContent = '✓';
+      document.getElementById('syncRing').classList.add('hidden');
+      syncOverlayRender();
+      syncUI.closeTimer = setTimeout(syncOverlayClose, 1300);
+    }
+
+    function syncOverlayFail(msg) {
+      if (!syncUI.open || syncUI.finished) return;
+      clearTimeout(syncUI.guard);
+      syncUI.failed = true;
+      document.getElementById('syncTitle').textContent = 'Não foi possível sincronizar';
+      document.getElementById('syncStepText').textContent = msg || '';
+      document.getElementById('syncIcon').textContent = '!';
+      document.getElementById('syncRing').classList.add('hidden');
+      document.getElementById('syncCloseBtn').classList.remove('hidden');
+      syncOverlayRender();
+    }
+
     function syncGoogleHealth(isSilent = false) {
+      if (!isSilent) syncOverlayOpen();
       const token = getStoredGoogleToken();
       if (token) {
         fetchGoogleFitData(token, isSilent);
@@ -1649,6 +1752,7 @@
     }
 
     async function fetchGoogleFitData(token, isSilent = false) {
+      if (!isSilent) syncOverlayOpen();
       const headers = {
         'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json'
@@ -1663,6 +1767,7 @@
       let totalPointsFound = 0;
       let allDataSources = [];
 
+      syncOverlayStep(0);
       // 0. Lista streams disponíveis na conta
       try {
         const dsRes = await fetch('https://www.googleapis.com/fitness/v1/users/me/dataSources', { headers });
@@ -1676,6 +1781,7 @@
         }
       } catch (e) {}
 
+      syncOverlayStep(1);
       // 1. Passos (Hoje + 14 dias)
       let todaySteps = 0;
       try {
@@ -1715,6 +1821,7 @@
         }
       } catch (e) {}
 
+      syncOverlayStep(2);
       // 2. Distância (Hoje + 14 dias)
       let todayDistKm = 0;
       try {
@@ -1753,6 +1860,7 @@
         }
       } catch (e) {}
 
+      syncOverlayStep(3);
       // 3. Frequência Cardíaca Média (Hoje + 14 dias)
       let todayHr = 0;
       try {
@@ -1787,6 +1895,7 @@
         }
       } catch (e) {}
 
+      syncOverlayStep(4);
       // 4. Sono (Sessões + Segmentos)
       let todaySleepMin = 0;
       try {
@@ -1813,6 +1922,7 @@
         }
       } catch (e) {}
 
+      syncOverlayStep(5);
       // 5. Peso histórico e sincronização realtime no card Composição Corporal
       let latestWeightKg = 0;
       try {
@@ -1876,6 +1986,7 @@
       if (!isSilent) {
         logHealthEvent(`Sincronizado às ${syncTime} · ${totalPointsFound} registros processados.`);
         showToast(`Google Health sincronizado (${syncTime})!`);
+        syncOverlayDone(`Sincronizado às ${syncTime} · ${totalPointsFound} registros.`);
       }
     }
 
@@ -1955,7 +2066,7 @@
     function exportBiJson() {
       const records = getBiDatasetRecords(30);
       const payload = {
-        fonte: 'Rotina Fit v2.6.8',
+        fonte: 'Rotina Fit v2.6.9',
         exportado_em: new Date().toISOString(),
         usuario: 'Rodrigo',
         plano: appState.planTitle,
