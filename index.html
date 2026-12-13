@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
 
-  <!-- CHANGELOG v2.6.7:
+  <!-- CHANGELOG v2.6.8:
        - Botão "Pesar na balança (Bluetooth)" no modal de medição: lê o peso por broadcast BLE (balança OKOK/Chipsea) via Web Bluetooth.
        -->
   <!-- CHANGELOG v2.5.4:
@@ -19,7 +19,7 @@
        - Aba 'Treino & Corpo' unificada com Composição Corporal Realtime (Fitdays + Google Health API), Registro de Sessão (Horas/Minutos com setas -/+), e Analítico & Exportação BI (7d/14d/30d, CSV/JSON).
        - Virada automática de dia após 23:59 preservando todo o histórico diário e estoque de 15 dias.
        - Renovação silenciosa automática do token OAuth Google e cache 'rotina-fit-v2.5.4'. -->
-  <title>Rotina Fit · v2.6.7</title>
+  <title>Rotina Fit · v2.6.8</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -63,7 +63,7 @@
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="font-display font-bold text-base tracking-tight text-white leading-none">Rotina Fit</h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">v2.6.7</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">v2.6.8</span>
           </div>
           <p id="headerDateLabel" class="text-[11px] text-slate-400 mt-0.5">Rodrigo · Plano Definição</p>
         </div>
@@ -702,6 +702,10 @@
       <div id="scaleModeMeasuring" class="grid grid-cols-1 gap-2">
         <button type="button" onclick="cancelScaleScreen()" class="touch-target rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-semibold text-sm">Cancelar</button>
       </div>
+      <div id="scaleModeStep" class="hidden grid grid-cols-1 gap-2">
+        <button type="button" onclick="continueScalePairing()" class="touch-target rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm">Continuar</button>
+        <button type="button" onclick="cancelScaleScreen()" class="touch-target rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-semibold text-sm">Cancelar</button>
+      </div>
       <div id="scaleModeDone" class="hidden grid grid-cols-1 gap-2">
         <button type="button" onclick="finishScaleToForm()" class="touch-target rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm">Registrar Medição</button>
         <button type="button" onclick="weighOnScale(false,false)" class="touch-target rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-semibold text-sm">Medir de novo</button>
@@ -978,8 +982,8 @@
         ...(appState.dailyHistory[todayKey] || {}),
         date: todayKey,
         weightKg: Number(m.weightKg || lastBody.weight || 77.6),
-        muscleKg: Number(lastBody.muscle || 54.0),
-        fatPct: Number(lastBody.fat || 25.4),
+        muscleKg: Number((lastCompositionEntry() || {}).muscle || 54.0),
+        fatPct: Number((lastCompositionEntry() || {}).fat || 25.4),
         kcalIn: kcal,
         kcalTarget: Number(appState.macrosTarget.kcal || 1920),
         protG: prot,
@@ -1284,13 +1288,25 @@
 
     let pendingScaleWeight = null;
 
+    // Só vale como composição corporal o que foi medido/digitado por você.
+    // O Google Health traz apenas peso, então esses dias não entram em gordura/músculo.
+    function hasRealComposition(b) {
+      return !!b && b.source !== 'Google Health' && Number(b.muscle) > 0 && Number(b.fat) > 0;
+    }
+    function lastCompositionEntry() {
+      const h = appState.bodyHistory || [];
+      for (let i = h.length - 1; i >= 0; i--) if (hasRealComposition(h[i])) return h[i];
+      return null;
+    }
+
     function openBodyModal() {
       const last = appState.bodyHistory[appState.bodyHistory.length - 1];
+      const comp = lastCompositionEntry();
       if (last) {
         document.getElementById('bodyWeightInput').value = (pendingScaleWeight != null) ? pendingScaleWeight : last.weight;
-        document.getElementById('bodyMuscleInput').value = last.muscle;
-        document.getElementById('bodyFatInput').value = last.fat;
-        document.getElementById('bodyVisceralInput').value = last.visceral;
+        document.getElementById('bodyMuscleInput').value = comp ? comp.muscle : '';
+        document.getElementById('bodyFatInput').value = comp ? comp.fat : '';
+        document.getElementById('bodyVisceralInput').value = comp ? comp.visceral : '';
       }
       document.getElementById('bodyModal').classList.remove('hidden');
     }
@@ -1334,6 +1350,7 @@
       document.getElementById('scaleModeMeasuring').classList.toggle('hidden', m !== 'measuring');
       document.getElementById('scaleModeDone').classList.toggle('hidden', m !== 'done');
       document.getElementById('scaleModeError').classList.toggle('hidden', m !== 'error');
+      document.getElementById('scaleModeStep').classList.toggle('hidden', m !== 'step');
       document.getElementById('scaleArt').classList.toggle('animate-pulse', m === 'measuring');
       if (m !== 'measuring') document.getElementById('scaleCountdown').textContent = '';
     }
@@ -1420,17 +1437,27 @@
       }
     }
 
-    async function getSavedScale() {
-      if (!navigator.bluetooth || typeof navigator.bluetooth.getDevices !== 'function') return null;
+    async function getSavedScaleInfo() {
+      const hasApi = !!(navigator.bluetooth && typeof navigator.bluetooth.getDevices === 'function');
+      if (!hasApi) return { hasApi: false, count: 0, device: null };
       try {
         const id = localStorage.getItem(SCALE_ID_KEY);
         const devs = await navigator.bluetooth.getDevices();
-        if (!devs || !devs.length) return null;
-        return devs.find(d => d.id === id) || devs[0];
-      } catch (e) { return null; }
+        const list = devs || [];
+        return { hasApi: true, count: list.length, device: list.find(d => d.id === id) || list[0] || null };
+      } catch (e) { return { hasApi: true, count: 0, device: null }; }
+    }
+    function scaleDiagText(info) {
+      if (!info.hasApi) return 'Diagnóstico: este Chrome não lembra aparelhos (getDevices indisponível).';
+      return 'Diagnóstico: balanças salvas no Chrome: ' + info.count;
     }
 
-    async function weighOnScale(listAll, forcePair) {
+    let scalePendingOpts = { listAll: false, forcePair: false };
+    function continueScalePairing() {
+      weighOnScale(scalePendingOpts.listAll, scalePendingOpts.forcePair, true);
+    }
+
+    async function weighOnScale(listAll, forcePair, confirmed) {
       scaleScreenOpen();
       if (!navigator.bluetooth) {
         scaleMsg('Bluetooth não disponível aqui. Abra o app no <b>Chrome do Android</b>.', 'error');
@@ -1442,17 +1469,30 @@
       try {
         let device = null;
         let fromSaved = false;
-        if (!forcePair) {
-          device = await getSavedScale();
-          fromSaved = !!device;
-        }
+        const info = await getSavedScaleInfo();
+        scaleScreenSet({ raw: scaleDiagText(info) });
+        if (!forcePair && info.device) { device = info.device; fromSaved = true; }
+
         if (!device) {
-          scaleMsg('Suba na balança e escolha o aparelho na lista…', 'measuring');
+          // Sem balança salva: a lista do Chrome só mostra a balança se ela estiver acordada.
+          if (!confirmed) {
+            scalePendingOpts = { listAll: !!listAll, forcePair: !!forcePair };
+            scaleScreenSet({
+              title: 'Acorde a balança',
+              state: 'Suba na balança agora (display aceso) e toque em <b>Continuar</b>.' +
+                (info.hasApi ? '' : '<br><span class="text-[12px] text-slate-500">Dica: para o Chrome lembrar a balança, ative em chrome://flags a opção "new permissions backend for Web Bluetooth".</span>')
+            });
+            scaleScreenMode('step');
+            return;
+          }
+          scaleMsg('Escolha a balança na lista…', 'measuring');
           const opts = listAll
             ? { acceptAllDevices: true, optionalManufacturerData: ids }
             : { filters: ids.map(id => ({ manufacturerData: [{ companyIdentifier: id }] })), optionalManufacturerData: ids };
           device = await navigator.bluetooth.requestDevice(opts);
           try { localStorage.setItem(SCALE_ID_KEY, device.id); } catch (e) {}
+          const after = await getSavedScaleInfo();
+          scaleScreenSet({ raw: scaleDiagText(after) + (after.hasApi && after.count === 0 ? ' · o Chrome não guardou o pareamento desta vez' : ' · pareamento guardado') });
         }
         if (typeof device.watchAdvertisements !== 'function') {
           scaleMsg('Este Chrome não suporta leitura de anúncios. Abra <b>chrome://flags</b>, ative <b>Experimental Web Platform features</b> e reinicie.', 'error');
@@ -1465,7 +1505,7 @@
         device.addEventListener('advertisementreceived', onScaleAdvert);
         await device.watchAdvertisements({ signal: scaleAbort.signal });
         scalePkts = 0;
-        scaleMsg(fromSaved ? 'Aguardando sinal da balança…' : 'Balança pareada e salva. Aguardando sinal…', 'measuring');
+        scaleMsg(fromSaved ? 'Balança salva. Suba nela e aguarde o sinal…' : 'Balança pareada. Aguardando sinal…', 'measuring');
         startScaleCountdown(90000);
         scaleTimer = setTimeout(() => {
           const n = scalePkts;
@@ -1474,10 +1514,10 @@
         }, 90000);
       } catch (err) {
         stopScale();
-        if (err && err.name === 'NotFoundError' && !listAll) {
-          scaleMsg('Nenhuma balança encontrada. Suba nela para acordar e <a href="#" onclick="weighOnScale(true,true);return false;" class="underline text-sky-300">listar todos os aparelhos</a>.', 'error');
-        } else if (err && err.name === 'NotFoundError') {
-          scaleMsg('Nenhum aparelho escolhido.', 'error');
+        if (err && err.name === 'NotFoundError') {
+          const cancelled = /cancel/i.test(err.message || '');
+          scaleMsg((cancelled ? 'A escolha foi cancelada ou a balança não apareceu na lista.' : 'Nenhuma balança encontrada.') +
+            ' Suba nela para acordar e toque em <b>Tentar de novo</b>. <a href="#" onclick="weighOnScale(true,true);return false;" class="underline text-sky-300">Listar todos os aparelhos</a>.', 'error');
         } else {
           scaleMsg('Erro: ' + (err && err.message ? err.message : err), 'error');
         }
@@ -1808,19 +1848,13 @@
             const bmi = Math.round((pt.wVal / (hMeters * hMeters)) * 10) / 10;
             const idx = appState.bodyHistory.findIndex(b => b.date === brDate);
             if (idx >= 0) {
-              appState.bodyHistory[idx] = { ...appState.bodyHistory[idx], weight: pt.wVal, bmi, source: 'Google Health' };
+              // Medição sua (balança/Fitdays) manda: o Health só atualiza dias que ele mesmo criou.
+              if (appState.bodyHistory[idx].source === 'Google Health') {
+                appState.bodyHistory[idx] = { ...appState.bodyHistory[idx], weight: pt.wVal, bmi, source: 'Google Health' };
+              }
             } else {
-              const lastBody = appState.bodyHistory[appState.bodyHistory.length - 1] || {};
-              appState.bodyHistory.push({
-                date: brDate,
-                weight: pt.wVal,
-                muscle: lastBody.muscle || 54.0,
-                fat: lastBody.fat || 25.4,
-                visceral: lastBody.visceral || 7,
-                bmi,
-                bmr: 1620,
-                source: 'Google Health'
-              });
+              // O Health só traz peso: não copia gordura/músculo de medições antigas.
+              appState.bodyHistory.push({ date: brDate, weight: pt.wVal, bmi, bmr: 1620, source: 'Google Health' });
             }
           });
         }
@@ -1921,7 +1955,7 @@
     function exportBiJson() {
       const records = getBiDatasetRecords(30);
       const payload = {
-        fonte: 'Rotina Fit v2.6.7',
+        fonte: 'Rotina Fit v2.6.8',
         exportado_em: new Date().toISOString(),
         usuario: 'Rodrigo',
         plano: appState.planTitle,
@@ -2172,7 +2206,7 @@
       // Um ponto por dia (vale a última medição do dia) com esse dado preenchido
       const byDay = new Map();
       (appState.bodyHistory || []).forEach(b => {
-        if (b && b.date && Number(b[M.key]) > 0) byDay.set(b.date, Number(b[M.key]));
+        if (b && b.date && Number(b[M.key]) > 0 && (M.key === 'weight' || hasRealComposition(b))) byDay.set(b.date, Number(b[M.key]));
       });
       let days = Array.from(byDay, ([date, v]) => ({ date, v, t: brToDate(date).getTime() }))
         .filter(d => !isNaN(d.t)).sort((a, b) => a.t - b.t);
@@ -2200,6 +2234,7 @@
       let minV = Math.min(...vals), maxV = Math.max(...vals);
       const pad = Math.max(0.3, (maxV - minV) * 0.15);
       minV -= pad; maxV += pad;
+      if (maxV - minV < 2) { const c = (minV + maxV) / 2; minV = c - 1; maxV = c + 1; }  // evita exagerar variações pequenas
       const L = 8, R = 292, T = 22, B = 112;
       const t0 = days[0].t, t1 = days[days.length - 1].t;
       const X = t => L + ((t - t0) / (t1 - t0)) * (R - L);
@@ -2424,9 +2459,10 @@
       document.getElementById('bodyCurrentWeight').textContent = `${realtimeWeight.toFixed(1)} kg`;
       const diff = (realtimeWeight - appState.profile.goalWeight).toFixed(1);
       document.getElementById('bodyWeightDelta').textContent = diff > 0 ? `Faltam ${diff} kg p/ meta` : 'Meta atingida!';
-      document.getElementById('bodyMuscleMass').textContent = (latestBody && latestBody.muscle) ? `${latestBody.muscle.toFixed(1)} kg` : '54.0 kg';
-      document.getElementById('bodyFatPct').textContent = (latestBody && latestBody.fat) ? `${latestBody.fat.toFixed(1)}%` : '25.4%';
-      document.getElementById('bodyVisceral').textContent = `Visceral: ${(latestBody && latestBody.visceral) || 7} · IMC ${realtimeBmi}`;
+      const compBody = lastCompositionEntry();
+      document.getElementById('bodyMuscleMass').textContent = compBody ? `${Number(compBody.muscle).toFixed(1)} kg` : '--';
+      document.getElementById('bodyFatPct').textContent = compBody ? `${Number(compBody.fat).toFixed(1)}%` : '--';
+      document.getElementById('bodyVisceral').textContent = `Visceral: ${(compBody && compBody.visceral) || '--'} · IMC ${realtimeBmi}`;
       const lastDateEl = document.getElementById('bodyLastDateLabel');
       if (lastDateEl && latestBody) {
         lastDateEl.textContent = `Última medição: ${latestBody.date}`;
